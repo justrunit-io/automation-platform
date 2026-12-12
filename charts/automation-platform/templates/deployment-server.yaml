@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "automation.fullname" . }}-server
+  labels:
+    {{- include "automation.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: server
+    spec:
+      containers:
+        - name: server
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: {{ include "automation.fullname" . }}-config
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: {{ if .Values.postgres.enabled }}jdbc:postgresql://{{ include "automation.fullname" . }}-postgres:5432/{{ .Values.postgres.auth.database }}{{ else }}{{ .Values.externalDatabase.url | quote }}{{ end }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ if .Values.postgres.enabled }}{{ .Values.postgres.auth.username | quote }}{{ else }}{{ .Values.externalDatabase.username | quote }}{{ end }}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "automation.secretName" . }}
+                  key: db-password
+            - name: AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "automation.secretName" . }}
+                  key: admin-password
+            - name: AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_OPERATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "automation.secretName" . }}
+                  key: operator-password
+            - name: AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_VIEWER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "automation.secretName" . }}
+                  key: viewer-password
+            - name: AUTOMATION_EXECUTION_MODE
+              value: {{ .Values.executionMode | quote }}
+            - name: AUTOMATION_SECURITY_MODE
+              value: {{ .Values.security.mode | quote }}
+            {{- if .Values.security.oidc.issuerUri }}
+            - name: AUTOMATION_SECURITY_OIDC_ISSUER_URI
+              value: {{ .Values.security.oidc.issuerUri | quote }}
+            - name: AUTOMATION_SECURITY_OIDC_CLIENT_ID
+              value: {{ .Values.security.oidc.clientId | quote }}
+            - name: AUTOMATION_SECURITY_OIDC_CLIENT_SECRET
+              value: {{ .Values.security.oidc.clientSecret | quote }}
+            - name: AUTOMATION_SECURITY_OIDC_ROLES_CLAIM
+              value: {{ .Values.security.oidc.rolesClaim | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 40
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

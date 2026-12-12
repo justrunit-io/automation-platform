@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Audit</h2>
+      <p class="subtitle">Who changed a definition, and which fields moved. Runs stay on Executions. Times are UTC. Field values appear for workspaces you can already see.</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/audit}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}" placeholder="Action, name, or field value…"/>
+    </div>
+    <div class="filter-field">
+      <label>Person</label>
+      <input type="search" name="actor" list="audit-actors" th:value="${actor}" placeholder="Username"/>
+      <datalist id="audit-actors">
+        <option th:each="name : ${actors}" th:value="${name}"></option>
+      </datalist>
+    </div>
+    <div class="filter-field">
+      <label>Object</label>
+      <select name="entityType">
+        <option value="">All objects</option>
+        <option th:each="type : ${entityTypes}" th:value="${type}" th:text="${type}"
+                th:selected="${entityType == type}"></option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>From</label>
+      <input type="date" name="from" th:value="${from}"/>
+    </div>
+    <div class="filter-field">
+      <label>To</label>
+      <input type="date" name="to" th:value="${to}"/>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/audit}">Clear</a>
+    </div>
+  </form>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Change history</h3></div>
+    <div class="panel-body">
+      <table>
+        <thead>
+        <tr>
+          <th>When</th>
+          <th>Person</th>
+          <th>Action</th>
+          <th>Object</th>
+          <th>Detail</th>
+          <th>Fields</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${events}">
+          <td class="when" th:text="${#temporals.format(a.createdAt.atZone(T(java.time.ZoneOffset).UTC), 'yyyy-MM-dd HH:mm:ss')}">time</td>
+          <td th:text="${a.actor}">system</td>
+          <td th:text="${a.action}">UPDATE</td>
+          <td>
+            <div th:text="${a.entityType}">JobDefinition</div>
+            <div class="subid" th:if="${a.entityId != null}" th:text="'#' + ${a.entityId}">#1</div>
+          </td>
+          <td th:text="${a.detail}">name</td>
+          <td>
+            <div th:if="${a.changes != null and !#strings.isEmpty(a.changes)}" class="change-text" th:text="${a.changes}">changes</div>
+            <span th:if="${a.changes == null or #strings.isEmpty(a.changes)}" class="empty">—</span>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(events)}">
+          <td colspan="6" class="empty">No audit events match these filters.</td>
+        </tr>
+        </tbody>
+      </table>
+      <div th:replace="~{fragments/pager :: pager}"></div>
+    </div>
+  </div>
+</section>
+</html>

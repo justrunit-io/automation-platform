@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Executions</h2>
+      <p class="subtitle">Runtime history for jobs and workflows — search, filter, and page.</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/executions}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}"
+             placeholder="Job/workflow name, trigger, error, execution id…"/>
+    </div>
+    <div class="filter-field">
+      <label>Status</label>
+      <select name="status">
+        <option value="">All statuses</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                th:selected="${statusFilter == s.name()}"></option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/executions}">Clear</a>
+      <a class="btn sm danger" th:href="@{/executions(status=FAILED)}">Failed only</a>
+      <a class="btn sm warning" th:href="@{/executions(status=ORPHANED)}">Orphaned only</a>
+    </div>
+  </form>
+
+  <div th:if="${statusFilter == 'ORPHANED'}" class="panel" style="border-color:var(--warning);margin-bottom:1rem">
+    <div class="panel-body" style="font-size:0.85rem">
+      <strong>Orphaned executions</strong> — the agent went offline while the job was RUNNING.
+      The OS process may still be running on that host. Use <strong>Details</strong> to
+      <strong>Cancel</strong> (leave as cancelled) or <strong>Requeue</strong> (claim again — risk of double-run for COMMAND).
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Job executions</h3></div>
+    <div class="panel-body">
+      <table>
+        <thead>
+        <tr><th>ID</th><th>Job</th><th>Status</th><th>Error / reason</th><th>Agent</th><th>Attempt</th><th>Queued</th><th>Started</th><th>Finished</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${jobExecutions}">
+          <td><a th:href="@{/executions/jobs/{id}(id=${e.id})}" th:text="${e.id}">1</a></td>
+          <td th:text="${e.job.name}">job</td>
+          <td>
+            <span class="tag"
+                  th:classappend="${e.status.name() == 'SUCCESS'} ? ' success' : (${e.status.name() == 'FAILED' or e.status.name() == 'CANCELLED'} ? ' danger' : (${e.status.name() == 'ORPHANED' or e.status.name() == 'RUNNING'} ? ' warning' : ' info'))"
+                  th:text="${e.status}">OK</span>
+          </td>
+          <td style="max-width:220px;font-size:0.8rem;color:var(--muted)">
+            <a th:href="@{/executions/jobs/{id}(id=${e.id})}"
+               style="color:inherit;text-decoration:none"
+               th:title="${e.errorMessage}"
+               th:text="${e.errorMessage != null ? (#strings.length(e.errorMessage) > 80 ? #strings.substring(e.errorMessage,0,80) + '…' : e.errorMessage) : '—'}">—</a>
+          </td>
+          <td th:text="${e.agent != null ? e.agent.name : '—'}">—</td>
+          <td th:text="${e.attempt}">1</td>
+          <td th:text="${e.queuedAt}">t</td>
+          <td th:text="${e.startedAt != null ? e.startedAt : '—'}">t</td>
+          <td th:text="${e.finishedAt}">t</td>
+          <td style="white-space:nowrap">
+            <a class="btn sm secondary" th:href="@{/executions/jobs/{id}(id=${e.id})}">Details</a>
+            <form th:if="${canChange and (e.status.name() == 'QUEUED' or e.status.name() == 'RUNNING' or e.status.name() == 'ORPHANED')}"
+                  th:action="@{/executions/jobs/{id}/cancel(id=${e.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Cancel this execution?');">
+              <button class="btn sm danger" type="submit">Cancel</button>
+            </form>
+            <form th:if="${canChange and e.status.name() == 'ORPHANED'}"
+                  th:action="@{/executions/jobs/{id}/requeue(id=${e.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Requeue this orphaned execution? If the original OS process is still running on the agent host, COMMAND work may run twice.');">
+              <button class="btn sm warning" type="submit">Requeue</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(jobExecutions)}">
+          <td colspan="10" class="empty">No job executions match your filters.</td>
+        </tr>
+        </tbody>
+      </table>
+      <div th:replace="~{fragments/pager :: pager}"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Workflow executions</h3></div>
+    <div class="panel-body">
+      <table>
+        <thead>
+        <tr><th>ID</th><th>Workflow</th><th>Status</th><th>Trigger</th><th>Started</th><th>Message</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="w : ${workflowExecutions}">
+          <td><a th:href="@{/executions/workflows/{id}(id=${w.id})}" th:text="${w.id}">1</a></td>
+          <td th:text="${w.workflow.name}">wf</td>
+          <td>
+            <span class="tag"
+                  th:classappend="${w.status.name() == 'SUCCESS'} ? ' success' : (${w.status.name() == 'FAILED' or w.status.name() == 'CANCELLED'} ? ' danger' : (${w.status.name() == 'ORPHANED'} ? ' warning' : ' warning'))"
+                  th:text="${w.status}">RUN</span>
+          </td>
+          <td th:text="${w.triggerSource}">UI</td>
+          <td th:text="${w.startedAt}">t</td>
+          <td th:text="${w.message}">msg</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(workflowExecutions)}">
+          <td colspan="6" class="empty">No workflow runs match your filters.</td>
+        </tr>
+        </tbody>
+      </table>
+      <div class="pager" th:if="${wfPage != null and wfPage.totalPages > 0}">
+        <div class="pager-meta">
+          <span th:text="${wfPage.totalElements}">0</span> result<span th:if="${wfPage.totalElements != 1}">s</span>
+          · page <span th:text="${wfPage.number + 1}">1</span>
+          of <span th:text="${wfPage.totalPages > 0 ? wfPage.totalPages : 1}">1</span>
+        </div>
+        <div class="pager-controls" th:if="${wfPage.totalPages > 1}">
+          <a class="btn sm secondary"
+             th:classappend="${!wfPage.hasPrevious()} ? ' disabled'"
+             th:href="${wfPage.hasPrevious()} ? @{|${wPageBaseUrl}&wPage=${wfPage.number - 1}|} : '#'">Prev</a>
+          <a class="btn sm secondary"
+             th:classappend="${!wfPage.hasNext()} ? ' disabled'"
+             th:href="${wfPage.hasNext()} ? @{|${wPageBaseUrl}&wPage=${wfPage.number + 1}|} : '#'">Next</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

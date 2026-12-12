@@ -1,0 +1,22 @@
+# Example profile for Entra ID / Okta / Keycloak OIDC.
+# Copy values into your env or activate with:
+#   SPRING_PROFILES_ACTIVE=postgres,oidc
+#   AUTOMATION_SECURITY_MODE=hybrid
+#
+# Redirect URI to register at IdP:
+#   https://<host>/login/oauth2/code/oidc
+
+automation:
+  security:
+    mode: hybrid
+    oidc:
+      issuer-uri: https://login.microsoftonline.com/<tenant-id>/v2.0
+      client-id: <app-registration-client-id>
+      client-secret: <app-registration-client-secret>
+      # Entra often uses groups; configure group claims in the app registration
+      roles-claim: roles
+      default-role: VIEWER
+      role-mapping:
+        automation-admins: ADMIN
+        automation-operators: OPERATOR
+        automation-viewers: VIEWER

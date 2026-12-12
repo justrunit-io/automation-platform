@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Shared pager. Expects from PageSupport.addPaging:
+    page, currentPage, totalPages, totalElements, pageSize, hasPrev, hasNext, pageBaseUrl
+  Optional: pageParam (default "page") when two tables share a view.
+-->
+<div th:fragment="pager" class="pager" th:if="${totalPages != null and totalPages > 0}">
+  <div class="pager-meta">
+    <span th:text="${totalElements}">0</span> result<span th:if="${totalElements != 1}">s</span>
+    · page <span th:text="${currentPage + 1}">1</span>
+    of <span th:text="${totalPages}">1</span>
+    · <span th:text="${pageSize}">20</span>/page
+  </div>
+  <div class="pager-controls" th:if="${totalPages > 1}">
+    <a class="btn sm secondary"
+       th:classappend="${!hasPrev} ? ' disabled'"
+       th:href="${hasPrev ? pageBaseUrl + '&page=' + (currentPage - 1) : '#'}"
+       th:attr="aria-disabled=${!hasPrev}">Prev</a>
+
+    <th:block th:with="start=${currentPage > 2 ? currentPage - 2 : 0},
+                       end=${currentPage + 2 < totalPages - 1 ? currentPage + 2 : totalPages - 1}">
+      <a th:if="${start > 0}"
+         class="btn sm secondary"
+         th:href="${pageBaseUrl + '&page=0'}">1</a>
+      <span th:if="${start > 1}" class="pager-ellipsis">…</span>
+
+      <a th:each="p : ${#numbers.sequence(start, end)}"
+         class="btn sm"
+         th:classappend="${p == currentPage} ? '' : ' secondary'"
+         th:href="${pageBaseUrl + '&page=' + p}"
+         th:text="${p + 1}">1</a>
+
+      <span th:if="${end < totalPages - 2}" class="pager-ellipsis">…</span>
+      <a th:if="${end < totalPages - 1}"
+         class="btn sm secondary"
+         th:href="${pageBaseUrl + '&page=' + (totalPages - 1)}"
+         th:text="${totalPages}">N</a>
+    </th:block>
+
+    <a class="btn sm secondary"
+       th:classappend="${!hasNext} ? ' disabled'"
+       th:href="${hasNext ? pageBaseUrl + '&page=' + (currentPage + 1) : '#'}"
+       th:attr="aria-disabled=${!hasNext}">Next</a>
+  </div>
+</div>
+
+<!-- Named-page variant for dual lists (e.g. workflow executions use wPage) -->
+<div th:fragment="pagerNamed (pageAttr)" class="pager"
+     th:with="p=${pageAttr},
+              cur=${p.number},
+              tp=${p.totalPages},
+              te=${p.totalElements},
+              ps=${p.size},
+              prev=${p.hasPrevious()},
+              next=${p.hasNext()}"
+     th:if="${tp != null and tp > 0}">
+  <div class="pager-meta">
+    <span th:text="${te}">0</span> result<span th:if="${te != 1}">s</span>
+    · page <span th:text="${cur + 1}">1</span>
+    of <span th:text="${tp}">1</span>
+    · <span th:text="${ps}">20</span>/page
+  </div>
+  <div class="pager-controls" th:if="${tp > 1}">
+    <a class="btn sm secondary"
+       th:classappend="${!prev} ? ' disabled'"
+       th:href="${prev ? pageBaseUrl + '&' + pageParam + '=' + (cur - 1) : '#'}">Prev</a>
+    <a class="btn sm secondary"
+       th:classappend="${!next} ? ' disabled'"
+       th:href="${next ? pageBaseUrl + '&' + pageParam + '=' + (cur + 1) : '#'}">Next</a>
+  </div>
+</div>
+</body>
+</html>

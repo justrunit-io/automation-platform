@@ -1,0 +1,136 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: automation-platform
+  # Optional SMTP — only used when automation.notifications.email.enabled=true
+  # Leave host empty when not using email (avoids failed health checks).
+  mail:
+    host: ${SPRING_MAIL_HOST:#{null}}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${SPRING_MAIL_SMTP_STARTTLS:false}
+  datasource:
+    url: jdbc:h2:mem:automation;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  thymeleaf:
+    cache: false
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
+  h2:
+    console:
+      enabled: true
+      path: /h2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    # Mail health probes SMTP; only enable when notifications are intentionally on
+    mail:
+      enabled: ${AUTOMATION_NOTIFICATIONS_EMAIL_ENABLED:false}
+
+automation:
+  scheduler:
+    tick-ms: 2000
+    lease-seconds: 15
+  # local = server executes jobs; agent = external agents claim work via API
+  execution:
+    mode: ${AUTOMATION_EXECUTION_MODE:local}
+  artifacts:
+    cache-dir: ${AUTOMATION_ARTIFACTS_CACHE_DIR:./data/artifacts}
+    allow-http: ${AUTOMATION_ARTIFACTS_ALLOW_HTTP:false}
+  notifications:
+    email:
+      # Set enabled=true and configure spring.mail.* + recipients to send mail
+      enabled: ${AUTOMATION_NOTIFICATIONS_EMAIL_ENABLED:false}
+      notify-on-failure: ${AUTOMATION_NOTIFICATIONS_EMAIL_NOTIFY_ON_FAILURE:true}
+      notify-on-success: ${AUTOMATION_NOTIFICATIONS_EMAIL_NOTIFY_ON_SUCCESS:false}
+      from: ${AUTOMATION_NOTIFICATIONS_EMAIL_FROM:automation@localhost}
+      to: ${AUTOMATION_NOTIFICATIONS_EMAIL_TO:}
+      subject-prefix: ${AUTOMATION_NOTIFICATIONS_EMAIL_SUBJECT_PREFIX:[Automation]}
+  security:
+    # local | hybrid | oidc
+    mode: ${AUTOMATION_SECURITY_MODE:local}
+    local:
+      bootstrap-admin-username: admin
+      bootstrap-admin-password: ${AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD:change-me}
+      bootstrap-operator-username: operator
+      bootstrap-operator-password: ${AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_OPERATOR_PASSWORD:operator}
+      bootstrap-viewer-username: viewer
+      bootstrap-viewer-password: ${AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_VIEWER_PASSWORD:viewer}
+    oidc:
+      # Public issuer (browser redirects + token iss). Example: http://localhost:8082/realms/justrunit
+      # oidc and hybrid also accept a Bearer access token from this issuer on /api/**.
+      issuer-uri: ${AUTOMATION_SECURITY_OIDC_ISSUER_URI:}
+      # Optional Docker-internal discovery (e.g. http://keycloak:8080/realms/justrunit)
+      issuer-uri-internal: ${AUTOMATION_SECURITY_OIDC_ISSUER_URI_INTERNAL:}
+      client-id: ${AUTOMATION_SECURITY_OIDC_CLIENT_ID:}
+      client-secret: ${AUTOMATION_SECURITY_OIDC_CLIENT_SECRET:}
+      roles-claim: ${AUTOMATION_SECURITY_OIDC_ROLES_CLAIM:roles}
+      default-role: VIEWER
+      # Map IdP group/role names to platform roles (override in profile as needed)
+      role-mapping:
+        automation-admins: ADMIN
+        automation-operators: OPERATOR
+        automation-viewers: VIEWER
+        ADMIN: ADMIN
+        OPERATOR: OPERATOR
+        VIEWER: VIEWER
+
+logging:
+  level:
+    com.enterprise.automation: INFO
+
+# Swagger UI stays behind the normal login rule. It documents /api/** only.
+springdoc:
+  packages-to-scan: com.enterprise.automation.api
+  paths-to-match: /api/**
+  show-actuator: false
+  swagger-ui:
+    operations-sorter: alpha
+    tags-sorter: alpha
+    doc-expansion: none
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/automation}
+    username: ${SPRING_DATASOURCE_USERNAME:automation}
+    password: ${SPRING_DATASOURCE_PASSWORD:automation}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: false

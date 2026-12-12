@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="'Execution #' + ${execution.id}">Execution</h2>
+      <p class="subtitle" th:text="${execution.job.name}">job</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+      <form th:if="${canChange and (execution.status.name() == 'QUEUED' or execution.status.name() == 'RUNNING' or execution.status.name() == 'ORPHANED')}"
+            th:action="@{/executions/jobs/{id}/cancel(id=${execution.id})}" method="post"
+            onsubmit="return confirm('Cancel this execution? Running local processes will be killed when tracked; orphaned OS processes on agent hosts may continue.');">
+        <button class="btn danger" type="submit">Cancel / Kill</button>
+      </form>
+      <form th:if="${canChange and execution.status.name() == 'ORPHANED'}"
+            th:action="@{/executions/jobs/{id}/requeue(id=${execution.id})}" method="post"
+            onsubmit="return confirm('Requeue for another agent claim? If the original OS process is still running on the agent host, COMMAND may run twice.');">
+        <button class="btn warning" type="submit">Requeue</button>
+      </form>
+      <a class="btn secondary" th:href="@{/executions(status=ORPHANED)}">Orphaned only</a>
+      <a class="btn secondary" th:href="@{/executions(status=FAILED)}">Failed only</a>
+      <a class="btn secondary" th:href="@{/executions}">Back</a>
+    </div>
+  </div>
+
+  <div th:if="${execution.status.name() == 'ORPHANED'}" class="panel" style="border-color:var(--warning)">
+    <div class="panel-header"><h3>Orphaned — agent lost mid-run</h3></div>
+    <div class="panel-body">
+      <p class="empty" style="margin-bottom:0.5rem">
+        The agent that claimed this execution went offline before reporting complete.
+        The OS command/script may <strong>still be running</strong> on that host.
+        Choose <strong>Cancel</strong> (stop tracking; does not guarantee kill on the remote host)
+        or <strong>Requeue</strong> (let an agent claim again — risk of double execution for COMMAND).
+      </p>
+      <div class="mono" style="border-color:var(--warning);color:var(--tag-warning-text)"
+           th:text="${execution.errorMessage != null ? execution.errorMessage : '(no details)'}">error</div>
+      <div th:if="${execution.workflowExecutionId != null}" style="margin-top:0.75rem">
+        <a class="btn sm secondary"
+           th:href="@{/executions/workflows/{id}(id=${execution.workflowExecutionId})}">
+          Open parent workflow execution
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div th:if="${execution.status.name() == 'FAILED'}" class="panel" style="border-color:var(--danger)">
+    <div class="panel-header"><h3>Why this job failed</h3></div>
+    <div class="panel-body">
+      <p class="empty" style="margin-bottom:0.5rem">
+        Summary (stored on the execution row). Full process output is under <strong>Log output</strong> below.
+      </p>
+      <div class="mono" style="border-color:var(--danger);color:var(--tag-danger-text)"
+           th:text="${execution.errorMessage != null ? execution.errorMessage : '(no error message recorded)'}">error</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Details</h3></div>
+    <div class="panel-body">
+      <table>
+        <tr><th>Status</th>
+          <td>
+            <span class="tag"
+                  th:classappend="${execution.status.name() == 'SUCCESS'} ? ' success' : (${execution.status.name() == 'FAILED' or execution.status.name() == 'CANCELLED'} ? ' danger' : (${execution.status.name() == 'ORPHANED' or execution.status.name() == 'RUNNING'} ? ' warning' : ' info'))"
+                  th:text="${execution.status}">OK</span>
+          </td>
+        </tr>
+        <tr><th>Job ID</th><td th:text="${execution.job.id}">1</td></tr>
+        <tr><th>Job name</th><td th:text="${execution.job.name}">job</td></tr>
+        <tr><th>Job type</th><td th:text="${execution.job.jobType}">NOOP</td></tr>
+        <tr><th>Trigger</th><td th:text="${execution.triggerSource}">UI</td></tr>
+        <tr><th>Agent</th><td th:text="${execution.agent != null ? execution.agent.name : '—'}">—</td></tr>
+        <tr><th>Attempt</th><td th:text="${execution.attempt}">1</td></tr>
+        <tr><th>Queued</th><td th:text="${execution.queuedAt}">t</td></tr>
+        <tr><th>Started</th><td th:text="${execution.startedAt}">t</td></tr>
+        <tr><th>Finished</th><td th:text="${execution.finishedAt}">t</td></tr>
+        <tr><th>Error summary</th>
+          <td th:text="${execution.errorMessage != null ? execution.errorMessage : '—'}">—</td>
+        </tr>
+      </table>
+      <h3 style="margin-top:1rem;font-size:0.95rem;">Log output</h3>
+      <p class="empty" style="margin-bottom:0.4rem">
+        Captured stdout/stderr (and failure diagnostics). Stored on this execution in the database.
+      </p>
+      <div class="mono" th:text="${execution.logOutput != null and !#strings.isEmpty(execution.logOutput) ? execution.logOutput : '(no output)'}">log</div>
+    </div>
+  </div>
+</section>
+</html>

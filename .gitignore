@@ -1,0 +1,61 @@
+# Build
+**/target/
+**/build/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime / local data
+data/
+**/data/artifacts/
+*.db
+*.h2.db
+
+# Env / secrets (never commit)
+.env
+.env.*
+!.env.example
+deploy/internet-demo/runtime/deploy/demo-oidc/realm-runtime/
+*.pem
+*.p12
+secrets/
+
+# Local tooling binaries
+bin/docker-compose
+bin/*.exe
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+
+# Coverage / reports
+**/site/
+**/jacoco.exec
+**/surefire-reports/
+
+# Python / local venv (if any)
+.venv/
+pdfvenv/
+__pycache__/
+node_modules/
+
+# Local databases beyond the patterns above
+*.sqlite
+*.sqlite3

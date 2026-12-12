@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${(canChange ? 'Edit workflow: ' : 'Workflow: ') + workflow.name}">Workflow</h2>
+      <p class="subtitle"
+         th:text="${canChange ? 'Update metadata, steps, and on-failure behavior.' : 'Read only.'}">Read only.</p>
+    </div>
+    <a class="btn secondary" th:href="@{/workflows}">Back</a>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Workflow settings</h3></div>
+    <div class="panel-body">
+      <form th:action="@{/workflows/{id}(id=${workflow.id})}" method="post">
+        <fieldset class="form-grid" th:disabled="${canChange != true}"
+                  style="border:0;padding:0;margin:0;min-inline-size:0">
+        <div class="full">
+          <label>Name</label>
+          <input name="name" required th:value="${workflow.name}"/>
+        </div>
+        <div class="full">
+          <label>Description</label>
+          <input name="description" th:value="${workflow.description}"/>
+        </div>
+        <div class="full">
+          <label>Job IDs in order (comma-separated)</label>
+          <input name="jobIds" required th:value="${jobIds}" placeholder="1,2,3"/>
+          <p class="empty" style="margin-top:0.4rem">
+            Available:
+            <span th:each="j : ${jobs}" th:text="${j.id} + '=' + ${j.name} + '  '">1=job</span>
+          </p>
+        </div>
+        <div class="full">
+          <label>On step failure</label>
+          <select name="continueOnFailure">
+            <option value="false" th:selected="${!continueOnFailure}">Stop workflow (ON_SUCCESS) — recommended</option>
+            <option value="true" th:selected="${continueOnFailure}">Continue remaining steps (ALWAYS)</option>
+          </select>
+          <p class="empty" style="margin-top:0.4rem">
+            Stop: later steps require prior success. Continue: run remaining steps after a failure.
+          </p>
+        </div>
+        <div class="full">
+          <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+            <input type="checkbox" name="enabled" value="true" th:checked="${workflow.enabled}"/>
+            Enabled
+          </label>
+        </div>
+        <div class="full" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button th:if="${canChange}" class="btn" type="submit">Save changes</button>
+          <a th:if="${canChange}" class="btn secondary" th:href="@{/schedules(workflowId=${workflow.id})}">Schedule this workflow</a>
+          <a class="btn secondary" th:href="@{/workflows}">Back to workflows</a>
+        </div>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+</section>
+</html>

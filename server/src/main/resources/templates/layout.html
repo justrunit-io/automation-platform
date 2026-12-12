@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout (content)"
+      data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title th:text="${pageTitle} + ' · Automation Platform'">Automation Platform</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('automation-theme') || 'dark';
+        if (t !== 'dark' && t !== 'medium' && t !== 'light') t = 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">EA</div>
+      <div>
+        <h1>Enterprise Automation</h1>
+        <p>Workload control plane</p>
+      </div>
+    </div>
+    <nav class="nav">
+      <a th:href="@{/}" th:classappend="${activeNav == 'dashboard'} ? ' active'">Dashboard</a>
+      <a th:href="@{/jobs}" th:classappend="${activeNav == 'jobs'} ? ' active'">Jobs</a>
+      <a th:href="@{/workflows}" th:classappend="${activeNav == 'workflows'} ? ' active'">Workflows</a>
+      <a th:href="@{/schedules}" th:classappend="${activeNav == 'schedules'} ? ' active'">Schedules</a>
+      <a th:href="@{/agents}" th:classappend="${activeNav == 'agents'} ? ' active'">Agents</a>
+      <a th:href="@{/admin/agent-pools}" th:classappend="${activeNav == 'agent-pools'} ? ' active'"
+         sec:authorize="hasRole('ADMIN')">Agent pools</a>
+      <a th:href="@{/executions}" th:classappend="${activeNav == 'executions'} ? ' active'">Executions</a>
+      <a th:href="@{/audit}" th:classappend="${activeNav == 'audit'} ? ' active'"
+         sec:authorize="!hasRole('ADMIN')">Audit</a>
+      <div class="sidebar-section" sec:authorize="hasRole('ADMIN')">
+        <div class="nav-label">Administration</div>
+        <a th:href="@{/audit}" th:classappend="${activeNav == 'audit'} ? ' active'">Audit</a>
+        <a th:href="@{/admin/users}" th:classappend="${activeNav == 'users'} ? ' active'">Local users</a>
+        <a th:href="@{/admin/workspaces}" th:classappend="${activeNav == 'workspaces'} ? ' active'">Groups</a>
+        <a th:href="@{/admin/definitions}" th:classappend="${activeNav == 'definitions'} ? ' active'">Job file</a>
+        <a href="/swagger-ui.html" target="_blank">REST API</a>
+        <a href="/actuator/health" target="_blank">Health</a>
+      </div>
+    </nav>
+
+    <div class="workspace-switcher" style="padding:0.65rem 0 0.35rem;border-top:1px solid var(--border);margin-top:0.5rem"
+         th:if="${workspaces != null}">
+      <div class="theme-toggle-label" style="margin-bottom:0.35rem">Workspace</div>
+      <form th:action="@{/workspace}" method="post" style="display:flex;flex-direction:column;gap:0.35rem">
+        <select name="workspaceId" class="input" style="width:100%;font-size:0.8rem"
+                onchange="this.form.submit()">
+          <option value="all"
+                  th:selected="${workspaceFilterAll == true or (workspaceFilterId == null and isWorkspaceAdmin)}">
+            All (visible)
+          </option>
+          <option th:each="ws : ${workspaces}"
+                  th:value="${ws.id}"
+                  th:text="${ws.name + ' (' + ws.type + ')'}"
+                  th:selected="${workspaceFilterId != null and workspaceFilterId == ws.id}">
+            Workspace
+          </option>
+        </select>
+      </form>
+    </div>
+
+    <div class="theme-toggle" role="group" aria-label="Color theme">
+      <div class="theme-toggle-label">Theme</div>
+      <div class="theme-toggle-group">
+        <button type="button" data-theme-option="dark" title="Dark">Dark</button>
+        <button type="button" data-theme-option="medium" title="Medium">Med</button>
+        <button type="button" data-theme-option="light" title="Light">Light</button>
+      </div>
+    </div>
+
+    <div style="padding:0.75rem 0 0;border-top:1px solid var(--border);font-size:0.8rem;color:var(--muted);margin-top:0.85rem">
+      <div sec:authorize="isAuthenticated()">
+        Signed in as <strong style="color:var(--text)" sec:authentication="name">user</strong>
+        <form th:action="@{/logout}" method="post" style="margin-top:0.6rem">
+          <button class="btn sm secondary" type="submit" style="width:100%;justify-content:center">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div th:if="${message}" class="flash" th:text="${message}"></div>
+    <div th:replace="${content}">content</div>
+  </main>
+</div>
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/cron-describe.js}"></script>
+</body>
+</html>

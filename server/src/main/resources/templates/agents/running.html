@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${agent.name}">agent</h2>
+      <p class="subtitle"
+         th:text="${agent.hostname} + ' · ' + ${agent.status} + ' · load ' + ${agent.runningJobs} + ' / ' + ${agent.capacity}">
+        host · ONLINE · load 0 / 5
+      </p>
+    </div>
+    <div>
+      <a class="btn secondary" th:href="@{/agents}">Back</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Running on this agent</h3></div>
+    <div class="panel-body">
+      <p class="empty" style="margin-bottom:0.75rem">
+        Load is the number of executions still marked RUNNING. A job that stays here a long time is stuck on this host.
+      </p>
+      <table>
+        <thead>
+        <tr><th>Run</th><th>Job</th><th>Workspace</th><th>Started</th><th>Running for</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${running}">
+          <td><a th:href="@{/executions/jobs/{id}(id=${e.id})}" th:text="${e.id}">1</a></td>
+          <td th:text="${e.job.name}">check-java-version</td>
+          <td th:text="${e.job.workspace != null ? e.job.workspace.name : '—'}">Finance Batch</td>
+          <td th:text="${e.startedAt}">started</td>
+          <td th:text="${runningFor.get(e.id)}">1m 2s</td>
+          <td><a class="btn sm secondary" th:href="@{/executions/jobs/{id}(id=${e.id})}">Details</a></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(running)}">
+          <td colspan="6" class="empty">No executions are running on this agent.</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</html>

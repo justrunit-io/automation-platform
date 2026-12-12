@@ -1,0 +1,75 @@
+replicaCount: 2
+
+image:
+  repository: automation-server
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+agent:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: automation-agent
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  pollMs: 2000
+  capacity: 5
+
+# local | agent  — use agent when agent.enabled=true
+executionMode: agent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  hosts:
+    - host: automation.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 1
+    memory: 1Gi
+
+postgres:
+  # set to false and provide externalDatabase when using Azure Database for PostgreSQL
+  enabled: true
+  image: postgres:16-alpine
+  auth:
+    username: automation
+    password: ""
+    database: automation
+  persistence:
+    enabled: true
+    size: 8Gi
+    storageClass: ""
+
+externalDatabase:
+  url: ""
+  username: ""
+  password: ""
+
+security:
+  mode: local   # local | hybrid | oidc
+  # Required at install: --set security.adminPassword=... (and operator, viewer).
+  adminPassword: ""
+  operatorPassword: ""
+  viewerPassword: ""
+  oidc:
+    issuerUri: ""
+    clientId: ""
+    clientSecret: ""
+    rolesClaim: roles
+
+# Existing secret name with keys: admin-password, operator-password, viewer-password, db-password
+existingSecret: ""

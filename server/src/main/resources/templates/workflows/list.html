@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Workflows</h2>
+      <p class="subtitle">Ordered job chains with dependency steps (process flows).</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/workflows}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}" placeholder="Name or description…"/>
+    </div>
+    <div class="filter-field">
+      <label>Enabled</label>
+      <select name="enabled">
+        <option value="">Any</option>
+        <option value="true" th:selected="${enabledFilter == 'true'}">Yes</option>
+        <option value="false" th:selected="${enabledFilter == 'false'}">No</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/workflows}">Clear</a>
+    </div>
+  </form>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><h3>Defined workflows</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Steps</th><th>On failure</th><th>Enabled</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="w : ${workflows}">
+            <td class="mono" style="border:none;background:transparent;padding:0.4rem 0.5rem;font-size:0.85rem"
+                th:text="${w.id}">1</td>
+            <td>
+              <strong th:text="${w.name}">wf</strong>
+              <div style="color:var(--muted);font-size:0.8rem;" th:text="${w.description}"></div>
+              <div style="margin-top:0.35rem;font-size:0.8rem;color:var(--muted)">
+                <span th:each="s,iter : ${w.steps}"
+                      th:text="${s.stepOrder} + ':' + ${s.job.name} + (${iter.last} ? '' : ' → ')">1:job</span>
+              </div>
+            </td>
+            <td th:text="${#lists.size(w.steps)}">0</td>
+            <td>
+              <span class="tag info"
+                    th:if="${#lists.isEmpty(w.steps) or w.steps.?[stepOrder > 1 and stepCondition.name() == 'ALWAYS'].isEmpty()}"
+                    title="Later steps use ON_SUCCESS — stop happy path after a failed step">Stop</span>
+              <span class="tag warning"
+                    th:unless="${#lists.isEmpty(w.steps) or w.steps.?[stepOrder > 1 and stepCondition.name() == 'ALWAYS'].isEmpty()}"
+                    title="Later steps use ALWAYS — remaining steps may still run">Continue</span>
+            </td>
+            <td th:text="${w.enabled} ? 'Yes' : 'No'">Yes</td>
+            <td style="white-space:nowrap">
+              <a class="btn sm secondary" th:href="@{/workflows/{id}/edit(id=${w.id})}"
+                 th:text="${canChange ? 'Edit' : 'View'}">View</a>
+              <a th:if="${canChange}" class="btn sm secondary" th:href="@{/schedules(workflowId=${w.id})}">Schedule</a>
+              <form th:if="${canChange}" th:action="@{/workflows/{id}/run(id=${w.id})}" method="post" style="display:inline">
+                <button class="btn sm" type="submit">Run</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(workflows)}">
+            <td colspan="6" class="empty">No workflows match your filters.</td>
+          </tr>
+          </tbody>
+        </table>
+        <div th:replace="~{fragments/pager :: pager}"></div>
+      </div>
+    </div>
+
+    <div class="panel" th:if="${canChange}">
+      <div class="panel-header"><h3>Create serial workflow</h3></div>
+      <div class="panel-body">
+        <form th:action="@{/workflows}" method="post" class="form-grid">
+          <div class="full">
+            <label>Name</label>
+            <input name="name" required placeholder="nightly-etl"/>
+          </div>
+          <div class="full">
+            <label>Description</label>
+            <input name="description" placeholder="Extract → transform → load"/>
+          </div>
+          <div class="full">
+            <label>Job IDs in order (comma-separated)</label>
+            <input name="jobIds" required placeholder="1,2,3"/>
+            <p class="empty" style="margin-top:0.4rem">
+              Available:
+              <span th:each="j : ${jobs}" th:text="${j.id} + '=' + ${j.name} + '  '">1=job</span>
+            </p>
+          </div>
+          <div class="full">
+            <label>On step failure</label>
+            <select name="continueOnFailure">
+              <option value="false" selected>Stop workflow (ON_SUCCESS) — recommended</option>
+              <option value="true">Continue remaining steps (ALWAYS)</option>
+            </select>
+            <p class="empty" style="margin-top:0.4rem">
+              Default: if a step fails, later steps do not start and the workflow fails.
+              Continue: still run remaining steps; workflow can still end FAILED if any step failed.
+            </p>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Create workflow</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

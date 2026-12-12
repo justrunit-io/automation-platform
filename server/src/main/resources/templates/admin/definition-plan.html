@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${plan.mode == 'RESTORE'} ? 'Restore plan' : 'Import plan'">Import plan</h2>
+      <p class="subtitle"
+         th:text="${plan.getAdditions()} + ' additions, ' + ${plan.getUpdates()} + ' updates, ' + ${plan.getRemovals()} + ' removals'">
+        0 additions, 0 updates, 0 removals
+      </p>
+    </div>
+    <div>
+      <a class="btn secondary" th:href="@{/admin/definitions}">Back</a>
+    </div>
+  </div>
+
+  <div class="panel" th:if="${!plan.errors.isEmpty()}" style="margin-bottom:1rem;border-color:var(--danger)">
+    <div class="panel-header"><h3>Fix the file before applying</h3></div>
+    <div class="panel-body">
+      <p class="empty" th:each="error : ${plan.errors}" th:text="${error}">error</p>
+    </div>
+  </div>
+
+  <div class="panel" th:if="${plan.isEmpty()}">
+    <div class="panel-body">
+      <p class="empty">The file matches the jobs, workflows, and schedules in this environment. There is nothing to apply.</p>
+    </div>
+  </div>
+
+  <form th:if="${!plan.isBlocked() && !plan.isEmpty()}" th:action="@{/admin/definitions/plans/{id}/apply(id=${plan.planId})}" method="post">
+    <div class="panel">
+      <div class="panel-header"><h3>Changes</h3></div>
+      <div class="panel-body">
+        <p class="empty" style="margin-bottom:0.75rem" th:if="${plan.mode == 'RESTORE'}">
+          Removals are checked so the workspaces match the snapshot. Uncheck a line to leave it as it is now.
+        </p>
+        <p class="empty" style="margin-bottom:0.75rem" th:unless="${plan.mode == 'RESTORE'}">
+          Uncheck any line you do not want. A checked job removal deletes that job and its history.
+          A checked workflow removal deletes that workflow's run history. A checked schedule runs on its cron.
+        </p>
+        <table>
+          <thead>
+          <tr><th>Apply</th><th>Change</th><th>Workspace</th><th>Target</th><th>Detail</th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="c : ${plan.changes}">
+            <td><input type="checkbox" name="change" th:value="${c.id()}" th:checked="${c.selectedByDefault()}"/></td>
+            <td>
+              <span class="tag"
+                    th:classappend="${c.kind() == 'ADD'} ? ' success' : (${c.kind() == 'REMOVE'} ? ' danger' : ' muted')"
+                    th:text="${c.kind()}">UPDATE</span>
+            </td>
+            <td th:text="${c.workspace()}">finance-batch</td>
+            <td th:text="${c.target()}">check-java-version</td>
+            <td th:text="${c.detail()}">payload changed</td>
+          </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:1rem">
+          <button class="btn" type="submit">Apply selected changes</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</section>
+</html>

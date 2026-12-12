@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="page-header">
+    <div>
+      <h2>Agent pools</h2>
+      <p class="muted">A pool is a set of agent names. Assign it to a workspace so those hosts share that workspace's jobs.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Create pool</h3>
+    <form th:action="@{/admin/agent-pools}" method="post" class="form-grid">
+      <label>Name <input class="input" name="name" required maxlength="128" placeholder="Finance hosts"/></label>
+      <label>Description <input class="input" name="description" maxlength="512" placeholder="Finance Batch machines"/></label>
+      <button class="btn" type="submit">Create pool</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Pools</h3>
+    <table class="table" th:if="${!pools.isEmpty()}">
+      <thead>
+      <tr><th>Name</th><th>Description</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="p : ${pools}">
+        <td th:text="${p.name}">Finance hosts</td>
+        <td th:text="${p.description}">desc</td>
+        <td><a class="btn sm" th:href="@{/admin/agent-pools/{id}(id=${p.id})}">Members</a></td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="muted" th:if="${pools.isEmpty()}">No pools yet. Create one, then add each host's agent name.</p>
+  </div>
+</section>
+</html>

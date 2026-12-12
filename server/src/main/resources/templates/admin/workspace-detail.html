@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="page-header">
+    <div>
+      <h2 th:text="${workspace.name}">Group</h2>
+      <p class="muted">
+        Type <span th:text="${workspace.type}">GROUP</span>
+        · slug <code th:text="${workspace.slug}">slug</code>
+        · <a th:href="@{/admin/workspaces}">← All groups</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Agent pool</h3>
+    <p class="muted">Jobs in this workspace with no preferred agent run on any online member of the pool. Leave the pool empty and any online agent can run them. A preferred agent on a job still pins that job to one host.</p>
+    <form th:action="@{/admin/workspaces/{id}/pool(id=${workspace.id})}" method="post" class="form-grid">
+      <label>Pool
+        <select class="input" name="poolId">
+          <option value="">Any online agent</option>
+          <option th:each="p : ${pools}" th:value="${p.id}" th:text="${p.name}"
+                  th:selected="${workspace.agentPool != null and workspace.agentPool.id.equals(p.id)}">Finance hosts</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Save pool</button>
+    </form>
+    <p class="muted" style="margin-top:0.6rem"><a th:href="@{/admin/agent-pools}">Manage pools</a></p>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem" th:if="${workspace.type.name() == 'GROUP'}">
+    <h3>Add member</h3>
+    <form th:action="@{/admin/workspaces/{id}/members(id=${workspace.id})}" method="post" class="form-grid">
+      <label>Username <input class="input" name="username" required placeholder="operator"/></label>
+      <label>Role
+        <select class="input" name="role">
+          <option th:each="r : ${memberRoles}" th:value="${r}" th:text="${r}">MEMBER</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="card" th:if="${workspace.type.name() == 'GROUP'}">
+    <h3>Members</h3>
+    <table class="table" th:if="${!members.isEmpty()}">
+      <thead>
+      <tr><th>Username</th><th>Role</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="m : ${members}">
+        <td th:text="${m.username}">user</td>
+        <td th:text="${m.memberRole}">MEMBER</td>
+        <td>
+          <form th:action="@{/admin/workspaces/{id}/members/remove(id=${workspace.id})}" method="post"
+                style="display:inline" onsubmit="return confirm('Remove member?')">
+            <input type="hidden" name="username" th:value="${m.username}"/>
+            <button class="btn sm secondary" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="muted" th:if="${members.isEmpty()}">No members yet.</p>
+  </div>
+
+  <div class="card" style="margin-top:1rem" th:if="${workspace.type.name() == 'GROUP'}">
+    <h3>Delete group</h3>
+    <p class="muted">Removes this group, its members, and every job, workflow, schedule, and run that belongs to it.</p>
+    <form th:action="@{/admin/workspaces/{id}/delete(id=${workspace.id})}" method="post"
+          th:attr="onsubmit=|return confirm('Delete ${workspace.name} and everything in it?')|">
+      <button class="btn danger" type="submit">Delete group</button>
+    </form>
+  </div>
+</section>
+</html>

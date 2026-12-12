@@ -1,0 +1,140 @@
+# Enterprise Automation Platform — Synology Container Manager
+#
+# Place the FULL git repo on the NAS, e.g.:
+#   /volume1/docker/automation-platform/
+# Create a Container Manager "Project" with path:
+#   /volume1/docker/automation-platform/deploy/synology
+#
+# First start builds images (needs RAM + time). UI: http://<nas-ip>:${APP_PORT}
+
+name: automation-platform
+
+x-app-env: &app-env
+  TZ: ${TZ:-UTC}
+  SPRING_PROFILES_ACTIVE: postgres
+  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-automation}
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-automation}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  AUTOMATION_EXECUTION_MODE: agent
+  AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+  AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?Set OPERATOR_PASSWORD}
+  AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_VIEWER_PASSWORD: ${VIEWER_PASSWORD:?Set VIEWER_PASSWORD}
+  AUTOMATION_ARTIFACTS_CACHE_DIR: /app/data/artifacts
+
+x-agent-env: &agent-env
+  TZ: ${TZ:-UTC}
+  AUTOMATION_SERVER: http://app:8080
+  AUTOMATION_USER: ${AGENT_USER:-operator}
+  AUTOMATION_PASSWORD: ${AGENT_PASSWORD:-${OPERATOR_PASSWORD:?Set OPERATOR_PASSWORD}}
+  AUTOMATION_POLL_MS: ${AGENT_POLL_MS:-2000}
+  AUTOMATION_CAPACITY: ${AGENT_CAPACITY:-5}
+  AUTOMATION_ARTIFACTS_CACHE_DIR: /app/data/artifacts
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: automation-db
+    environment:
+      TZ: ${TZ:-UTC}
+      POSTGRES_DB: ${POSTGRES_DB:-automation}
+      POSTGRES_USER: ${POSTGRES_USER:-automation}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Uncomment to expose Postgres on the NAS LAN (not recommended):
+    # ports:
+    #   - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    # Synology: keep DB on a limited memory budget if needed
+    # mem_limit: 512m
+
+  app:
+    build:
+      # Repo root (two levels up from deploy/synology)
+      context: ../..
+      dockerfile: server/Dockerfile
+    image: automation-server:0.1.0
+    container_name: automation-app
+    environment:
+      <<: *app-env
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - app-artifacts:/app/data/artifacts
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/liveness | grep -q UP || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 15
+    restart: unless-stopped
+    # mem_limit: 1g
+
+  agent1:
+    user: app
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 256
+    build:
+      context: ../..
+      dockerfile: agent/Dockerfile
+    image: automation-agent:0.1.0
+    container_name: automation-agent-1
+    environment:
+      <<: *agent-env
+      AUTOMATION_AGENT_NAME: agent-synology-1
+      HOSTNAME: agent-synology-1
+    volumes:
+      - agent1-artifacts:/app/data/artifacts
+      # Optional: map a NAS share so COMMAND jobs can see files on the Synology
+      # - /volume1/scripts:/scripts:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    # mem_limit: 512m
+
+  agent2:
+    user: app
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    pids_limit: 256
+    build:
+      context: ../..
+      dockerfile: agent/Dockerfile
+    image: automation-agent:0.1.0
+    container_name: automation-agent-2
+    environment:
+      <<: *agent-env
+      AUTOMATION_AGENT_NAME: agent-synology-2
+      HOSTNAME: agent-synology-2
+    volumes:
+      - agent2-artifacts:/app/data/artifacts
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  app-artifacts:
+  agent1-artifacts:
+  agent2-artifacts:

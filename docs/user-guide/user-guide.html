@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Just Run It — User Guide</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --surface: #f8fafc;
+      --accent: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 10pt;
+      line-height: 1.45;
+      margin: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    h1 { font-size: 20pt; line-height: 1.15; margin: 0 0 6px; }
+    h2 {
+      font-size: 13pt;
+      margin: 18px 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 2px solid var(--ink);
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 11pt; margin: 12px 0 4px; break-after: avoid; page-break-after: avoid; }
+    p { margin: 0 0 7px; }
+    ul { margin: 0 0 8px 1.2em; }
+    li { margin-bottom: 3px; }
+    .eyebrow {
+      font-size: 8pt;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .lead { color: var(--muted); font-size: 10.5pt; margin-bottom: 10px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.5pt;
+      margin: 0 0 10px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    code {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 8.5pt;
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 8pt;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: Consolas, ui-monospace, monospace;
+    }
+    figure {
+      margin: 8px 0 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .block { break-inside: avoid; page-break-inside: avoid; }
+    figure img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      max-height: 115mm;
+      margin: 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    figcaption {
+      font-size: 8.5pt;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    figcaption strong { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <p class="eyebrow">Product documentation · Just Run It</p>
+  <h1>User Guide</h1>
+  <p class="lead">How to define work, run it on the hosts that have the files, and see what happened. Screenshots are from the current console. Names and counts differ in each deployment.</p>
+
+  <h2>1. What you can run</h2>
+  <p>People define jobs, order them into workflows, and schedule the result. An agent on the host calls out, claims the queued run, and posts the outcome. The control plane does not open a connection to the agent, and agents do not connect to the database.</p>
+  <table>
+    <thead><tr><th>Job type</th><th>Success</th><th>Where it runs</th></tr></thead>
+    <tbody>
+      <tr><td>COMMAND</td><td>The process exits 0. Linux uses <code>/bin/sh -c</code>. Windows uses <code>cmd.exe /c</code>.</td><td>The agent host, or the control plane in a lab</td></tr>
+      <tr><td>HTTP</td><td>GET returns 200–299. Status and body are stored on the execution.</td><td>The host that claims the job</td></tr>
+      <tr><td>GIT_RELEASE</td><td>The release asset is downloaded into the cache on that host and then executed.</td><td>The host that claims the job</td></tr>
+      <tr><td>NOOP</td><td>Succeeds immediately. Useful for wiring a workflow.</td><td>Either</td></tr>
+    </tbody>
+  </table>
+  <p>Turning a job off skips new scheduled runs and refuses a manual run. A run that is already queued or running continues until it finishes, times out, or is cancelled.</p>
+  <p>A workflow is an ordered list of jobs. A later step can require success, run anyway, or run only after a failure. You can restart a workflow execution from a chosen step. A schedule is a six-field cron expression, including seconds, on a job or a workflow. In the console the schedule form uses the numeric id shown on the list. The job file, described below, moves the same objects by workspace and name.</p>
+
+  <h2>2. Agents, pools, and the account</h2>
+  <p>The agent process opens HTTPS to the control plane, registers under its own name, sends a heartbeat, and asks for work. The name is the routing key. The hostname is a label. Registering the same name again reconnects that agent. A different name is a different agent.</p>
+  <table>
+    <thead><tr><th>Pool</th><th>Preferred agent</th><th>Who takes the next run</th></tr></thead>
+    <tbody>
+      <tr><td>None</td><td>Empty</td><td>Any online agent with free capacity</td></tr>
+      <tr><td>Set</td><td>Empty</td><td>Any online member of that pool</td></tr>
+      <tr><td>Either</td><td>One name</td><td>Only that agent. The job waits if that host is down or full</td></tr>
+      <tr><td>Empty pool</td><td>Empty</td><td>Nobody, until agents join the pool</td></tr>
+    </tbody>
+  </table>
+  <p>Set the preferred agent to the agent name, not the hostname, unless you also named the agent that way. Members of a pool need the same scripts and paths, because either online member may take the next job. Adding or removing a member does not move a run that is already in progress.</p>
+  <p>One agent process runs one job, then asks for the next. Capacity is how many claims the control plane will hand that name. The load shown in the console is the work actually running. To run several jobs at the same time on one machine, run several agent processes.</p>
+  <p>On Linux the agent refuses to start as root. The command has only that account’s rights. There is no setting to run one job as another user. Two jobs that need different rights use two agents, usually in two pools. Packaged containers drop extra privileges and keep the root filesystem read-only. The job can write its temporary directory and its artifact cache.</p>
+  <p>A remote agent uses a confidential client and a short-lived token. The server address and the token address must be HTTPS unless the host is localhost. The agent does not use a person’s password in that mode. Agents on a private network may use a local operator login. A public entrance can refuse that password.</p>
+  <pre>java -jar automation-agent.jar --server https://control.example.com --name finance-host-01 --hostname finance-01.corp --user operator --password &lt;secret&gt;
+
+java -jar automation-agent.jar --server https://control.example.com --name finance-host-01 --client-id justrunit-agent --client-secret &lt;secret&gt; --token-url https://login.example.com/oauth/token</pre>
+  <p>Token settings can also come from <code>AUTOMATION_CLIENT_ID</code>, <code>AUTOMATION_CLIENT_SECRET</code>, and <code>AUTOMATION_TOKEN_URL</code>. On Windows, install Java 21 and run the same JAR under Task Scheduler or a service wrapper. Use Windows paths in COMMAND jobs that must run on that host.</p>
+
+  <h2>3. Who can do what</h2>
+  <p>Sign-in role and workspace membership are both required. A viewer who owns a workspace is still read-only.</p>
+  <table>
+    <thead><tr><th>Sign-in role</th><th>What that person can do</th></tr></thead>
+    <tbody>
+      <tr><td>Viewer</td><td>Read definitions, history, logs, and agents. Cannot create, edit, run, schedule, register, or remove, even as a workspace owner.</td></tr>
+      <tr><td>Operator</td><td>Run, cancel, and requeue. Create and edit in workspaces they manage. Register and remove agents. Call the API. A member who is only an operator can run and cannot edit.</td></tr>
+      <tr><td>Admin</td><td>Every workspace. Users, groups, agent pools, the job file, and deletes. The API catalog and the Health link in the menu are for administrators.</td></tr>
+    </tbody>
+  </table>
+  <p>Workspaces are personal, group, or platform. Platform is visible to everyone signed in. Only an administrator changes it. Membership in one group does not open another group’s jobs. Company SSO can be Entra ID, Okta, or Keycloak, including a host that accepts SSO only. Identity-provider groups map to the sign-in role.</p>
+  <p>Operators and the agents call <code>/api/v1</code>. Viewers do not, and they do not get the API catalog. Health, readiness, and the Prometheus endpoint stay available for probes. Creates and updates of jobs, workflows, and schedules record the person, the time, and the fields before and after, for workspaces that person can already see. Administrators see every diff. Execution history is the run log, not a field-by-field config change.</p>
+  <p>Administrators export jobs, workflows, and schedules as JSON. The file matches objects by workspace and name. It does not carry database ids, agent hostnames, pool members, or run history. Upload does not write. Review offers add, update, and remove. A file of three jobs does not delete the others unless each removal is confirmed. A new schedule, and a change that would leave a schedule enabled, starts unchecked. Before apply, the current definitions of those workspaces are snapshotted. Restore uses the same review. History deleted with a job is not restored. The same file can move environments when the workspace and pool names match. The machines behind the pool can differ.</p>
+
+  <h2>4. The console</h2>
+  <div class="block">
+  <h3>Sign-in</h3>
+  <p>Production hosts use company SSO. This host is set so a local password will not sign you in. Dark, medium, and light themes are available before and after sign-in.</p>
+  <figure>
+    <img src="images/01-login.png" alt="Sign-in with company SSO" />
+    <figcaption><strong>Sign-in.</strong> Company SSO. Identity-provider groups map to Admin, Operator, and Viewer.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Dashboard</h3>
+  <p>Counts, agents online, recent executions, and the latest audit events. The scheduler lease keeps a single scheduler when more than one application node is running.</p>
+  <figure>
+    <img src="images/02-dashboard.png" alt="Operations dashboard" />
+    <figcaption><strong>Dashboard.</strong> Queued and running work, agent availability, and recent runs.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Jobs</h3>
+  <p>Search and filter the catalog. Operators run, edit, and schedule. Administrators can delete a job, which also deletes its history. A workspace column shows which team owns the definition.</p>
+  <figure>
+    <img src="images/03-jobs.png" alt="Jobs catalog" />
+    <figcaption><strong>Jobs.</strong> Catalog, run, and the form for a new job.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/04-job-edit.png" alt="Job editor with preferred agent and workspace pool" />
+    <figcaption><strong>Job editor.</strong> Leave preferred agent blank to use the workspace pool. Set one name when the command exists only on that host.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Workflows and schedules</h3>
+  <figure>
+    <img src="images/05-workflows.png" alt="Workflows list" />
+    <figcaption><strong>Workflows.</strong> Ordered steps. The default stops the workflow when a step fails.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/06-schedules.png" alt="Schedules list and create form" />
+    <figcaption><strong>Schedules.</strong> Six-field cron. The form uses the numeric job or workflow id. The job file uses workspace and name instead.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Agents and pools</h3>
+  <figure>
+    <img src="images/07-agents.png" alt="Registered agents with pool and load" />
+    <figcaption><strong>Agents.</strong> Name, hostname label, pool, online state, and load. Load is work actually running.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/08-pool.png" alt="Agent pool members and workspaces" />
+    <figcaption><strong>Agent pool.</strong> Members are agent names. Any online member can take a job that has no preferred agent.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Executions and audit</h3>
+  <figure>
+    <img src="images/09-execution.png" alt="Execution detail with status and log" />
+    <figcaption><strong>Execution detail.</strong> Status, timing, the agent that ran it, and the log. Cancel and requeue are on this page when the run is still open.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/10-audit.png" alt="Audit change history" />
+    <figcaption><strong>Audit.</strong> Searchable history. Definition edits include the fields before and after. Run output stays on the execution.</figcaption>
+  </figure>
+  </div>
+
+  <div class="block">
+  <h3>Administration</h3>
+  <p>Groups carry the members and the agent pool for that team. Platform stays visible to every signed-in user, and only an administrator edits it.</p>
+  <figure>
+    <img src="images/11-groups.png" alt="Groups and workspace agent pools" />
+    <figcaption><strong>Groups.</strong> Each group can name one agent pool. A pool name in the job file is what moves between environments.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/12-definitions.png" alt="Job file import and snapshots" />
+    <figcaption><strong>Job file.</strong> Download, review a plan, then apply only the confirmed lines. Each apply snapshots those workspaces first.</figcaption>
+  </figure>
+  </div>
+  <div class="block">
+  <figure>
+    <img src="images/13-users.png" alt="Local user management" />
+    <figcaption><strong>Local users.</strong> Role, enabled flag, and password for a local account. SSO users are managed in the identity provider.</figcaption>
+  </figure>
+  </div>
+
+  <h2>5. Deployment</h2>
+  <p>Just Run It is customer-hosted. People and agents use HTTPS to the control plane. Only application nodes connect to PostgreSQL. Back up that database. It is the durability boundary.</p>
+  <table>
+    <thead><tr><th>Shape</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Docker Compose</td><td>PostgreSQL, the control plane, and agents. A second application node is available. One database lease keeps a single scheduler.</td></tr>
+      <tr><td>Kubernetes</td><td>Helm chart for the control plane, agents, and optional Postgres.</td></tr>
+      <tr><td>Bare metal or VM</td><td>Java 21 for the control plane. The same agent package on any JVM host.</td></tr>
+      <tr><td>Local JAR</td><td>Sandbox only, with an embedded database. Not the production pattern. Agent mode is the production path. Local mode runs the job inside the control plane.</td></tr>
+    </tbody>
+  </table>
+  <p>Use a separate control plane for pre-production when policy requires it, and move definitions with export, review, and apply. Optional email can notify on failure and, if you turn it on, on success. Health and metrics are on the application tier.</p>
+
+  <h2>6. Day to day</h2>
+  <table>
+    <thead><tr><th>Task</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>See what failed</td><td>Executions, then the failed-only filter, then the log on the detail page</td></tr>
+      <tr><td>Stop a run</td><td>Cancel on the execution. A job that is turned off does not cancel work already queued or running</td></tr>
+      <tr><td>Recover an orphan</td><td>After the process on that host is gone, an operator requeues it. Another pool member can take the new run</td></tr>
+      <tr><td>Move definitions</td><td>Administration, Job file. Review the plan before apply</td></tr>
+      <tr><td>See who changed a definition</td><td>Audit. Filter by person, object, or time</td></tr>
+      <tr><td>Probe the process</td><td><code>GET /actuator/health</code> on the application</td></tr>
+    </tbody>
+  </table>
+  <p>Free to self-host under the GNU AGPL-3.0. Copyright Trevent Services LLC. Source: github.com/justrunit-io/automation-platform.</p>
+</body>
+</html>

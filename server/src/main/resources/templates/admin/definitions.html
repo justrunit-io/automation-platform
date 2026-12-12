@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Job file</h2>
+      <p class="subtitle">Move jobs, workflows, and schedules between environments. The file names workspaces, pools, workflow steps, and cron schedules. It does not contain hosts, pool members, database ids, or run history.</p>
+    </div>
+    <div>
+      <a class="btn" th:href="@{/admin/definitions/export}">Download job file</a>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:1rem">
+    <div class="panel-header"><h3>Import</h3></div>
+    <div class="panel-body">
+      <p class="empty" style="margin-bottom:0.75rem">
+        Import opens a plan. Job and workflow additions and updates start checked. Removals start unchecked.
+        A new schedule starts unchecked. A change that leaves a schedule enabled also starts unchecked, so a cron does not start or change until you confirm it.
+        A version 1 file changes jobs only and leaves workflows and schedules as they are.
+        Removing a job deletes its run history, the schedules that start it, and the workflow steps that use it.
+        Removing a workflow deletes its run history and the schedules that start it. Job history stays.
+      </p>
+      <form th:action="@{/admin/definitions/import}" method="post" enctype="multipart/form-data" class="form-grid">
+        <div>
+          <label>JSON file</label>
+          <input type="file" name="file" accept="application/json,.json" required/>
+        </div>
+        <div>
+          <button class="btn" type="submit">Review plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Snapshots</h3></div>
+    <div class="panel-body">
+      <p class="empty" style="margin-bottom:0.75rem">
+        Each apply saves the jobs, workflows, and schedules in the workspaces that file covers. Restore opens a plan that puts those definitions back.
+        Run history that was deleted is not restored.
+      </p>
+      <table>
+        <thead>
+        <tr><th>When</th><th>Who</th><th>Saved state</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${snapshots}">
+          <td th:text="${s.createdAt}">time</td>
+          <td th:text="${s.actor}">admin</td>
+          <td th:text="${s.label}">Before apply</td>
+          <td style="white-space:nowrap">
+            <form th:action="@{/admin/definitions/snapshots/{id}/restore(id=${s.id})}" method="post" style="display:inline">
+              <button class="btn sm" type="submit">Restore</button>
+            </form>
+            <a class="btn sm secondary" th:href="@{/admin/definitions/snapshots/{id}/download(id=${s.id})}">Download</a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(snapshots)}">
+          <td colspan="4" class="empty">No snapshots yet. The first apply saves one.</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</html>

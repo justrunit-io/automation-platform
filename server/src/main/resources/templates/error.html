@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${status} + ' · ' + ${headline}">500 · System error</h2>
+      <p class="subtitle" th:text="${summary}">The application hit an unexpected error and did not finish the request.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>What happened</h3></div>
+    <div class="panel-body">
+      <p th:if="${path != null}" class="empty">Address <span th:text="${path}">/audit</span></p>
+      <div th:if="${exceptionName != null}">
+        <p><strong th:text="${exceptionName}">IllegalArgumentException</strong></p>
+        <pre class="error-detail" th:text="${detail}">message</pre>
+      </div>
+      <pre th:if="${trace != null}" class="error-detail" th:text="${trace}">trace</pre>
+      <p class="empty">Passwords and tokens are left out of this page.</p>
+      <p style="margin-top:0.85rem"><a class="btn sm secondary" th:href="@{/}">Back to the dashboard</a></p>
+    </div>
+  </div>
+</section>
+</html>

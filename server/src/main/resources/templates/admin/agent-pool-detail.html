@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="page-header">
+    <div>
+      <h2 th:text="${pool.name}">Finance hosts</h2>
+      <p class="muted">
+        <span th:text="${pool.description}">description</span>
+        · <a th:href="@{/admin/agent-pools}">← All pools</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Add agent</h3>
+    <p class="muted">Use the agent <strong>name</strong> from <code>--name</code>, one host at a time. The same name must not be started on two servers. The host can be added before that agent is online.</p>
+    <form th:action="@{/admin/agent-pools/{id}/members(id=${pool.id})}" method="post" class="form-grid">
+      <label>Agent name <input class="input" name="agentName" required maxlength="128" placeholder="finance-host-01"/></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Members</h3>
+    <p class="muted">Any online member can run a workspace job that leaves Preferred agent empty. Stop one host, or remove it here, and the others keep taking new work.</p>
+    <table class="table" th:if="${!members.isEmpty()}">
+      <thead>
+      <tr><th>Agent name</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="m : ${members}">
+        <td><code th:text="${m.agentName}">finance-host-01</code></td>
+        <td>
+          <form th:action="@{/admin/agent-pools/{id}/members/remove(id=${pool.id})}" method="post"
+                style="display:inline"
+                th:attr="onsubmit=|return confirm('Remove ${m.agentName} from this pool?')|">
+            <input type="hidden" name="agentName" th:value="${m.agentName}"/>
+            <button class="btn sm secondary" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="muted" th:if="${members.isEmpty()}">No agents yet. Until a member is added, jobs for a workspace on this pool stay queued.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Workspaces</h3>
+    <table class="table" th:if="${!workspaces.isEmpty()}">
+      <thead>
+      <tr><th>Workspace</th><th>Slug</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="w : ${workspaces}">
+        <td th:text="${w.name}">Finance Batch</td>
+        <td><code th:text="${w.slug}">finance-batch</code></td>
+        <td><a class="btn sm" th:href="@{/admin/workspaces/{id}(id=${w.id})}">Open</a></td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="muted" th:if="${workspaces.isEmpty()}">No workspace uses this pool yet. Assign it on the workspace page.</p>
+  </div>
+
+  <div class="card">
+    <h3>Delete pool</h3>
+    <p class="muted">A pool assigned to a workspace cannot be deleted. Clear the workspace assignment first.</p>
+    <form th:action="@{/admin/agent-pools/{id}/delete(id=${pool.id})}" method="post"
+          th:attr="onsubmit=|return confirm('Delete pool ${pool.name}?')|">
+      <button class="btn danger" type="submit">Delete pool</button>
+    </form>
+  </div>
+</section>
+</html>

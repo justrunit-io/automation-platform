@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Enterprise Automation Platform — Orphan Detection Simulation Guide</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --surface: #f8fafc;
+      --accent: #1d4ed8;
+      --ok: #166534;
+      --warn: #9a3412;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page {
+      size: A4;
+      margin: 14mm 12mm 16mm 12mm;
+      @bottom-center {
+        content: "Orphan detection simulation · Enterprise Automation Platform · Page " counter(page);
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 9.5pt;
+      line-height: 1.45;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm 10mm 16mm;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    header {
+      border-bottom: 4px solid var(--ink);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 8pt; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    h1 { font-size: 16pt; line-height: 1.2; margin-bottom: 8px; }
+    .lead { color: var(--muted); font-size: 10pt; max-width: 48em; margin-bottom: 8px; }
+    .meta {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      font-size: 8pt; color: var(--muted);
+    }
+    .meta div {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 8px 10px;
+    }
+    .meta strong { display: block; color: var(--ink); font-size: 8.5pt; margin-bottom: 2px; }
+    h2 {
+      font-size: 12pt; margin: 16px 0 8px; padding-bottom: 4px;
+      border-bottom: 2px solid var(--ink); page-break-after: avoid;
+    }
+    h2 .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.4em; height: 1.4em; background: var(--ink); color: #fff;
+      border-radius: 3px; font-size: 9pt; margin-right: 6px; font-weight: 700;
+    }
+    h3 { font-size: 10.5pt; margin: 12px 0 6px; page-break-after: avoid; }
+    p { margin-bottom: 7px; }
+    ul, ol { margin: 0 0 8px 1.25em; }
+    li { margin-bottom: 3px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 8.2pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--line); padding: 5px 7px;
+      text-align: left; vertical-align: top;
+    }
+    th {
+      background: var(--surface); font-size: 7.2pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); font-weight: 700;
+    }
+    .callout {
+      border-left: 3px solid var(--accent); background: #eff6ff;
+      padding: 8px 11px; margin: 10px 0; font-size: 8.5pt; page-break-inside: avoid;
+    }
+    .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+    .callout.warn { border-left-color: var(--warn); background: #fff7ed; }
+    .callout strong { display: block; margin-bottom: 3px; }
+    code, .mono {
+      font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+      font-size: 7.8pt;
+    }
+    pre {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 9px 11px; font-size: 7.4pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+      font-family: Consolas, ui-monospace, monospace; line-height: 1.35;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .check li { margin-bottom: 5px; }
+    footer {
+      margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 8pt; color: var(--muted);
+    }
+    @media print {
+      body { padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Operations lab guide</div>
+  <h1>Orphan Detection — How to Simulate in the UI</h1>
+  <p class="lead">
+    Step-by-step lab procedure to force an agent offline mid-run so a job (and optionally
+    a workflow) becomes <span class="mono">ORPHANED</span>, then exercise Cancel / Requeue
+    in the web console.
+  </p>
+  <div class="meta">
+    <div>
+      <strong>Product</strong>
+      Enterprise Automation Platform (Just Run It)
+    </div>
+    <div>
+      <strong>Audience</strong>
+      Operators validating agent reliability and recovery UX
+    </div>
+    <div>
+      <strong>Prerequisite</strong>
+      Build that includes orphan detection (status <span class="mono">ORPHANED</span>)
+    </div>
+  </div>
+</header>
+
+<div class="callout warn">
+  <strong>Deploy the orphan feature first</strong>
+  Orphan detection is not present on older images. Rebuild and restart the lab stack before
+  following this guide, or you will only see executions stuck as <span class="mono">RUNNING</span>.
+</div>
+
+<h2><span class="n">0</span>Deploy current code (Compose lab)</h2>
+<pre>cd /path/to/automation-platform
+./bin/docker-compose up --build -d
+# Wait until UI responds: http://localhost:8080
+# Sign in with ADMIN_PASSWORD from .env</pre>
+<p>
+  Confirm execution mode is <strong>agent</strong> (Compose default). Under
+  <strong>Agents</strong>, you should see online workers such as
+  <span class="mono">agent-docker-1</span> / <span class="mono">agent-docker-2</span>.
+</p>
+
+<h2><span class="n">1</span>Create a long-running COMMAND job</h2>
+<ol>
+  <li>Open <span class="mono">http://localhost:8080</span> and sign in as <span class="mono">admin</span> with <span class="mono">ADMIN_PASSWORD</span> from <span class="mono">.env</span>.</li>
+  <li>Go to <strong>Jobs</strong> → create (or edit) a job with:
+    <table>
+      <thead><tr><th>Field</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Name</td><td><span class="mono">orphan-demo-sleep</span></td></tr>
+        <tr><td>Type</td><td><span class="mono">COMMAND</span></td></tr>
+        <tr><td>Payload</td><td><span class="mono">sleep 600</span> (Linux agent containers; ~10 minutes)</td></tr>
+        <tr><td>Timeout</td><td><span class="mono">900</span> (or higher than sleep)</td></tr>
+        <tr><td>Preferred agent</td><td>An online agent, e.g. <span class="mono">agent-docker-1</span></td></tr>
+      </tbody>
+    </table>
+  </li>
+  <li>Save, then click <strong>Run</strong>.</li>
+  <li>Open <strong>Executions</strong> → the new run should go
+    <span class="mono">QUEUED</span> → <span class="mono">RUNNING</span> with the preferred agent assigned.</li>
+</ol>
+
+<div class="callout">
+  <strong>Why a long sleep?</strong>
+  You need the job still RUNNING when you kill the agent. A short NOOP finishes before you can stop the worker.
+</div>
+
+<h2><span class="n">2</span>Kill the agent mid-run</h2>
+<p>List agent container names:</p>
+<pre>docker ps --format '{{.Names}}' | grep -i agent</pre>
+<p>Stop the agent that matches the preferred agent (names vary by Compose project):</p>
+<pre># Example — use the real name from docker ps
+docker stop $(docker ps --format '{{.Names}}' | grep -E 'agent.?1|agent-docker-1' | head -1)
+
+# Or stop all agent containers if unsure:
+docker ps --format '{{.Names}}' | grep -i agent | xargs -r docker stop</pre>
+<p>Leave the <strong>app</strong> (control plane) containers running.</p>
+
+<h2><span class="n">3</span>Wait for orphan detection (~45–60 seconds)</h2>
+<p>
+  The scheduler marks agents offline after about <strong>45 seconds</strong> without a heartbeat,
+  then flips claimed <span class="mono">RUNNING</span> work to <span class="mono">ORPHANED</span>.
+</p>
+<p>What to look for in the UI:</p>
+<ul>
+  <li><strong>Agents</strong> — preferred agent status becomes <strong>OFFLINE</strong></li>
+  <li><strong>Dashboard</strong> — <strong>Orphaned (need action)</strong> count increases; banner may appear</li>
+  <li><strong>Executions → Orphaned only</strong> — the job shows status <span class="mono">ORPHANED</span></li>
+  <li><strong>Execution detail</strong> — yellow panel “Orphaned — agent lost mid-run” with
+    <strong>Cancel</strong> and <strong>Requeue</strong></li>
+</ul>
+<p>API checks:</p>
+<pre>curl -u admin:$ADMIN_PASSWORD -s http://localhost:8080/api/v1/executions/jobs/orphaned
+
+curl -u admin:$ADMIN_PASSWORD -s \
+  'http://localhost:8080/api/v1/executions/jobs?status=ORPHANED&amp;size=20'</pre>
+
+<div class="callout warn">
+  <strong>OS process may still be running</strong>
+  Killing the agent does not always stop the <span class="mono">sleep</span> (or real COMMAND)
+  on the host. That is intentional honesty: the control plane marks the execution orphaned;
+  the OS child may continue until it exits or is cleaned up on the host.
+</div>
+
+<h2><span class="n">4</span>Exercise operator decisions in the UI</h2>
+<table>
+  <thead>
+    <tr><th>Action</th><th>Expected result</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Cancel</strong></td>
+      <td>Status → <span class="mono">CANCELLED</span>. Does not guarantee kill of remote OS process.</td>
+    </tr>
+    <tr>
+      <td><strong>Requeue</strong></td>
+      <td>Status → <span class="mono">QUEUED</span>, attempt increments. Another (or restarted) agent can claim it. Risk of COMMAND double-run if original process still lives.</td>
+    </tr>
+  </tbody>
+</table>
+<p>Restart agents after the exercise:</p>
+<pre>./bin/docker-compose up -d
+# or: docker start &lt;agent-container-name&gt;</pre>
+
+<h2><span class="n">5</span>Optional: workflow orphan</h2>
+<ol>
+  <li>Create a workflow whose step uses the same <span class="mono">sleep 600</span> COMMAND job (or preferred agent).</li>
+  <li>Run the workflow; wait until the step is <span class="mono">RUNNING</span>.</li>
+  <li>Kill that agent; wait ~45–60 seconds.</li>
+  <li>Open the workflow execution:
+    <ul>
+      <li>Workflow status → <span class="mono">ORPHANED</span></li>
+      <li>Step row: Cancel / Requeue, or use <strong>Restart from step</strong></li>
+    </ul>
+  </li>
+</ol>
+
+<h2><span class="n">6</span>Minimal happy-path checklist</h2>
+<ol class="check">
+  <li>Rebuild stack with orphan detection code</li>
+  <li>Create COMMAND job: payload <span class="mono">sleep 600</span>, preferred agent set</li>
+  <li>Run → confirm <span class="mono">RUNNING</span> on that agent</li>
+  <li><span class="mono">docker stop</span> that agent container</li>
+  <li>Wait about one minute</li>
+  <li>Open <strong>Executions → Orphaned only</strong> and the execution detail page</li>
+  <li>Try Cancel and/or Requeue (after restarting agents for requeue)</li>
+</ol>
+
+<h2><span class="n">7</span>Common gotchas</h2>
+<table>
+  <thead>
+    <tr><th>Symptom</th><th>Likely cause / fix</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Job finishes SUCCESS before you kill the agent</td>
+      <td>Use <span class="mono">sleep 600</span>; kill within a minute of RUNNING</td>
+    </tr>
+    <tr>
+      <td>Stays RUNNING forever (never ORPHANED)</td>
+      <td>Orphan code not deployed — rebuild Compose / restart with new jar</td>
+    </tr>
+    <tr>
+      <td>Wrong agent killed; job still RUNNING</td>
+      <td>Set preferred agent; stop that specific container</td>
+    </tr>
+    <tr>
+      <td>Job never leaves QUEUED</td>
+      <td>No online agents, or preferred agent already offline before claim</td>
+    </tr>
+    <tr>
+      <td>Local JAR (not Compose)</td>
+      <td>Run server in <span class="mono">AUTOMATION_EXECUTION_MODE=agent</span>, start agent process, kill the agent Java process; same ~45s wait</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="n">8</span>API reference (recovery)</h2>
+<pre>GET  /api/v1/executions/jobs/orphaned
+GET  /api/v1/executions/jobs?status=ORPHANED
+POST /api/v1/executions/jobs/{id}/cancel
+POST /api/v1/executions/jobs/{id}/requeue
+GET  /api/v1/executions/workflows?status=ORPHANED</pre>
+
+<div class="callout ok">
+  <strong>Related docs</strong>
+  User Guide: <span class="mono">docs/user-guide/user-guide.html</span> ·
+  Capabilities: <span class="mono">docs/CAPABILITIES.md</span> (orphan detection row)
+</div>
+
+<footer>
+  Enterprise Automation Platform — Orphan detection simulation guide · Lab procedure for UI validation ·
+  Just Run It: detect agent loss honestly; let operators cancel or requeue.
+</footer>
+
+</body>
+</html>

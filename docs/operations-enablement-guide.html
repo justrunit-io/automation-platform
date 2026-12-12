@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Enterprise Automation Platform — Operations &amp; Enablement Guide</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --surface: #f8fafc;
+      --accent: #1d4ed8;
+      --ok: #166534;
+      --warn: #9a3412;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page { size: A4; margin: 14mm 12mm 16mm 12mm; }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 9.2pt;
+      line-height: 1.4;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page { max-width: 190mm; margin: 0 auto; }
+    header {
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    header h1 { font-size: 15pt; letter-spacing: -0.02em; line-height: 1.15; }
+    header .sub { color: var(--muted); font-size: 8.5pt; margin-top: 4px; max-width: 40em; }
+    .meta { text-align: right; font-size: 7.5pt; color: var(--muted); line-height: 1.45; }
+    .meta strong { display: block; color: var(--ink); font-size: 8.5pt; }
+    h2 {
+      font-size: 11pt;
+      margin: 14px 0 7px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--line);
+      page-break-after: avoid;
+    }
+    h2 .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.3em; height: 1.3em; background: var(--ink); color: #fff;
+      border-radius: 3px; font-size: 8pt; margin-right: 5px;
+    }
+    h3 { font-size: 9.5pt; margin: 10px 0 5px; page-break-after: avoid; }
+    p { margin-bottom: 6px; }
+    p.lead { color: var(--muted); font-size: 8.5pt; margin-bottom: 8px; }
+    ul, ol { margin: 0 0 8px 1.2em; }
+    li { margin-bottom: 2px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 8pt;
+      margin-bottom: 8px; page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--line); padding: 4px 6px;
+      text-align: left; vertical-align: top;
+    }
+    th {
+      background: var(--surface); font-size: 7pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); font-weight: 700;
+    }
+    code, .mono {
+      font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+      font-size: 7.5pt;
+    }
+    pre {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 8px 10px; font-size: 7.2pt;
+      overflow: hidden; margin-bottom: 8px; page-break-inside: avoid;
+      font-family: Consolas, ui-monospace, monospace; line-height: 1.35;
+      white-space: pre-wrap;
+    }
+    .callout {
+      border-left: 3px solid var(--accent); background: #eff6ff;
+      padding: 6px 10px; margin: 8px 0; font-size: 8pt; page-break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: #fff7ed; }
+    .callout strong { display: block; margin-bottom: 2px; }
+    .tag {
+      display: inline-block; font-size: 7pt; font-weight: 700;
+      padding: 1px 5px; border-radius: 3px; background: #e0e7ff; color: #3730a3;
+    }
+    .tag.op { background: #dcfce7; color: #166534; }
+    .tag.adm { background: #fee2e2; color: #991b1b; }
+    .tag.v { background: #e2e8f0; color: #334155; }
+    footer {
+      margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line);
+      font-size: 7.5pt; color: var(--muted); display: flex; justify-content: space-between;
+    }
+    .toc { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+    .toc ol { margin-bottom: 0; }
+    @media screen {
+      body { background: #e2e8f0; padding: 16px; }
+      .page { background: #fff; padding: 14mm 12mm; box-shadow: 0 4px 24px rgba(0,0,0,.12); }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Enterprise Automation Platform</h1>
+      <p class="sub">
+        Operations &amp; enablement guide — configuration notes, REST API reference,
+        and deployment to local VM or Kubernetes (AKS).
+      </p>
+    </div>
+    <div class="meta">
+      <strong>Operations reference</strong>
+      Version 0.1 · Product notes<br />
+      Path: develop/automation-platform<br />
+      Auth: Basic (API) · Session / OIDC (UI)
+    </div>
+  </header>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li>What you need to enable functionality</li>
+      <li>Security &amp; roles checklist</li>
+      <li>Feature enablement matrix</li>
+      <li>REST API catalog</li>
+      <li>UI routes (quick map)</li>
+      <li>Deploy on a local VM</li>
+      <li>Deploy with Docker Compose</li>
+      <li>Deploy to Kubernetes / AKS (Helm)</li>
+      <li>Post-deploy verification</li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <h2><span class="n">1</span>What you need to enable functionality</h2>
+  <p class="lead">
+    Minimum path: Java 21 + Maven, run the server in <span class="mono">local</span> execution mode with built-in H2.
+    Production path: PostgreSQL, optional external agents, optional OIDC, multi-replica server.
+  </p>
+
+  <h3>1.1 Prerequisites</h3>
+  <table>
+    <thead><tr><th>Item</th><th>Local dev</th><th>VM / prod-like</th><th>Kubernetes</th></tr></thead>
+    <tbody>
+      <tr><td>JDK 21</td><td>Required</td><td>Required (or container)</td><td>Container image</td></tr>
+      <tr><td>Maven 3.8+</td><td>Required to build</td><td>Build host</td><td>CI build</td></tr>
+      <tr><td>PostgreSQL 14+</td><td>Optional (H2 default)</td><td>Recommended</td><td>In-chart or Azure PG</td></tr>
+      <tr><td>Docker</td><td>Optional</td><td>Optional / recommended</td><td>Required for images</td></tr>
+      <tr><td>kubectl + Helm 3</td><td>—</td><td>—</td><td>Required</td></tr>
+      <tr><td>Container registry (ACR)</td><td>—</td><td>—</td><td>Required for AKS</td></tr>
+      <tr><td>OIDC IdP (Entra/Okta/…)</td><td>Optional</td><td>Optional</td><td>Optional</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1.2 Project layout</h3>
+  <pre>automation-platform/
+  server/     # control plane (UI + REST + scheduler)  → automation-server.jar
+  agent/      # out-of-process worker                   → automation-agent.jar
+  charts/     # Helm chart for AKS
+  docker-compose.yml
+  docs/</pre>
+
+  <h3>1.3 Critical configuration switches</h3>
+  <table>
+    <thead><tr><th>Setting</th><th>Env var</th><th>Values</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Execution mode</td>
+        <td class="mono">AUTOMATION_EXECUTION_MODE</td>
+        <td class="mono">local | agent</td>
+        <td><strong>local</strong>: server runs jobs. <strong>agent</strong>: only agents claim/execute work.</td>
+      </tr>
+      <tr>
+        <td>Security mode</td>
+        <td class="mono">AUTOMATION_SECURITY_MODE</td>
+        <td class="mono">local | hybrid | oidc</td>
+        <td>Form login only; form+SSO; SSO-primary (local break-glass still possible).</td>
+      </tr>
+      <tr>
+        <td>OIDC issuer</td>
+        <td class="mono">AUTOMATION_SECURITY_OIDC_ISSUER_URI</td>
+        <td>HTTPS issuer URL</td>
+        <td>Required for hybrid/oidc when enabling SSO.</td>
+      </tr>
+      <tr>
+        <td>OIDC client</td>
+        <td class="mono">…_CLIENT_ID / …_CLIENT_SECRET</td>
+        <td>App registration</td>
+        <td>Authorization-code OIDC client.</td>
+      </tr>
+      <tr>
+        <td>Bootstrap passwords</td>
+        <td class="mono">AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_*_PASSWORD</td>
+        <td>strings</td>
+        <td>Initial admin/operator/viewer (created if missing).</td>
+      </tr>
+      <tr>
+        <td>Datasource</td>
+        <td class="mono">SPRING_DATASOURCE_*</td>
+        <td>JDBC URL/user/pass</td>
+        <td>Use profile <span class="mono">postgres</span> for PostgreSQL.</td>
+      </tr>
+      <tr>
+        <td>Server port</td>
+        <td class="mono">SERVER_PORT</td>
+        <td>default 8080</td>
+        <td>HTTP listen port.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Set passwords before any shared or production use</strong>
+    Copy <span class="mono">.env.example</span> to <span class="mono">.env</span> and set <span class="mono">ADMIN_PASSWORD</span>, <span class="mono">OPERATOR_PASSWORD</span>, <span class="mono">VIEWER_PASSWORD</span>, and <span class="mono">POSTGRES_PASSWORD</span>. Compose does not ship passwords.
+  </div>
+
+  <!-- 2 -->
+  <h2><span class="n">2</span>Security &amp; roles checklist</h2>
+  <table>
+    <thead><tr><th>Role</th><th>UI / API capabilities</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag v">VIEWER</span></td><td>Read dashboard, jobs, workflows, agents, executions (GET APIs)</td></tr>
+      <tr><td><span class="tag op">OPERATOR</span></td><td>VIEWER + run jobs/workflows, restart workflows, register agents, claim/complete work</td></tr>
+      <tr><td><span class="tag adm">ADMIN</span></td><td>OPERATOR + create/update/delete jobs, workflows, schedules + user admin</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>UI:</strong> form login at <span class="mono">/login</span>; optional SSO button when OIDC enabled.</li>
+    <li><strong>API / agents:</strong> HTTP Basic with <em>local</em> users (recommended even when UI uses OIDC).</li>
+    <li><strong>User admin UI:</strong> <span class="mono">/admin/users</span> (ADMIN only).</li>
+    <li><strong>OIDC redirect URI to register at IdP:</strong>
+      <span class="mono">https://&lt;host&gt;/login/oauth2/code/oidc</span></li>
+    <li><strong>Map IdP groups/roles</strong> via <span class="mono">automation.security.oidc.role-mapping</span>
+      (e.g. automation-admins → ADMIN).</li>
+  </ul>
+
+  <!-- 3 -->
+  <h2><span class="n">3</span>Feature enablement matrix</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>How to enable / use</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Jobs + run now</td>
+        <td>Create via UI/API; POST …/run; need online agent capacity in local mode</td>
+        <td>Demo data seeds sample jobs on first empty DB</td>
+      </tr>
+      <tr>
+        <td>Workflows + conditions</td>
+        <td>Create serial workflow; steps support ALWAYS / ON_SUCCESS / ON_FAILURE</td>
+        <td>Compensation path = ON_FAILURE</td>
+      </tr>
+      <tr>
+        <td>Restart failed workflow</td>
+        <td>UI workflow execution detail or API restart with fromStepOrder</td>
+        <td>Only FAILED/CANCELLED</td>
+      </tr>
+      <tr>
+        <td>Cron schedules</td>
+        <td>UI Schedules or create via service; 6-field Spring cron</td>
+        <td>Only one server holds scheduler lease (HA-safe)</td>
+      </tr>
+      <tr>
+        <td>External agents</td>
+        <td>Set execution mode <span class="mono">agent</span>; run agent JAR(s)</td>
+        <td>Agents register, claim, complete</td>
+      </tr>
+      <tr>
+        <td>OIDC SSO</td>
+        <td>mode hybrid/oidc + issuer + client id/secret</td>
+        <td>See application-oidc-example.yml</td>
+      </tr>
+      <tr>
+        <td>Local user admin</td>
+        <td>Login as ADMIN → Users</td>
+        <td>Does not manage OIDC directory users</td>
+      </tr>
+      <tr>
+        <td>HA control plane</td>
+        <td>2+ server replicas + shared PostgreSQL</td>
+        <td>scheduler_locks row elects leader</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 4 -->
+  <h2><span class="n">4</span>REST API catalog</h2>
+  <p class="lead">
+    Base URL: <span class="mono">http(s)://&lt;host&gt;:8080</span>.
+    Auth: <span class="mono">Authorization: Basic base64(user:pass)</span>.
+    JSON request/response. CSRF not required for <span class="mono">/api/**</span>.
+  </p>
+
+  <h3>4.1 Jobs — <span class="mono">/api/v1/jobs</span></h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Role</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/api/v1/jobs</td><td>VIEWER+</td><td>List job definitions</td></tr>
+      <tr><td>GET</td><td class="mono">/api/v1/jobs/{id}</td><td>VIEWER+</td><td>Get one job</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/jobs</td><td>ADMIN*</td><td>Create job (body: name, jobType, payload, …)</td></tr>
+      <tr><td>PUT</td><td class="mono">/api/v1/jobs/{id}</td><td>ADMIN</td><td>Update job</td></tr>
+      <tr><td>DELETE</td><td class="mono">/api/v1/jobs/{id}</td><td>ADMIN</td><td>Delete job</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/jobs/{id}/run</td><td>OPERATOR+</td><td>Enqueue execution (status QUEUED)</td></tr>
+    </tbody>
+  </table>
+  <p class="lead">* POST /api/v1/** requires OPERATOR+ in security config; prefer ADMIN for create in policy. Job create is allowed for OPERATOR at API filter — treat create as admin process in ops policy.</p>
+
+  <h3>4.2 Workflows — <span class="mono">/api/v1/workflows</span></h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Role</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/api/v1/workflows</td><td>VIEWER+</td><td>List workflows</td></tr>
+      <tr><td>GET</td><td class="mono">/api/v1/workflows/{id}</td><td>VIEWER+</td><td>Get workflow + steps</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/workflows</td><td>OPERATOR+</td><td>Create: <span class="mono">{"name","description","jobIds":[1,2,3]}</span></td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/workflows/{id}/run</td><td>OPERATOR+</td><td>Start workflow execution</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/workflows/executions/{id}/restart</td><td>OPERATOR+</td><td>Restart failed run: <span class="mono">{"fromStepOrder":2}</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.3 Executions — <span class="mono">/api/v1/executions</span></h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Role</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/api/v1/executions/jobs?limit=50</td><td>VIEWER+</td><td>Recent job executions</td></tr>
+      <tr><td>GET</td><td class="mono">/api/v1/executions/jobs/{id}</td><td>VIEWER+</td><td>Job execution detail + log</td></tr>
+      <tr><td>GET</td><td class="mono">/api/v1/executions/workflows?limit=50</td><td>VIEWER+</td><td>Recent workflow executions</td></tr>
+      <tr><td>GET</td><td class="mono">/api/v1/executions/workflows/{id}</td><td>VIEWER+</td><td>Workflow execution detail</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.4 Agents — <span class="mono">/api/v1/agents</span> and work claim</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Role</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/api/v1/agents</td><td>VIEWER+</td><td>List agents</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/agents/register</td><td>OPERATOR+</td><td>Register/reconnect: name, hostname, capacity</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/agents/{name}/heartbeat</td><td>OPERATOR+</td><td>Mark online / refresh heartbeat</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/agent/{name}/claim</td><td>OPERATOR+</td><td>Claim next QUEUED job (204 if none)</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/agent/{name}/complete/{executionId}</td><td>OPERATOR+</td><td>Report result: success, log, error</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.5 Admin users — <span class="mono">/api/v1/admin/users</span></h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Role</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/api/v1/admin/users</td><td>ADMIN</td><td>List local users</td></tr>
+      <tr><td>POST</td><td class="mono">/api/v1/admin/users</td><td>ADMIN</td><td>Create: username, password, roles, enabled</td></tr>
+      <tr><td>PUT</td><td class="mono">/api/v1/admin/users/{id}</td><td>ADMIN</td><td>Update roles, enabled, optional password</td></tr>
+      <tr><td>DELETE</td><td class="mono">/api/v1/admin/users/{id}</td><td>ADMIN</td><td>Delete user (not last admin)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.6 Health</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Function</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td class="mono">/actuator/health</td><td>Public</td><td>Liveness-style health</td></tr>
+      <tr><td>GET</td><td class="mono">/actuator/health/readiness</td><td>Public</td><td>Readiness probe</td></tr>
+      <tr><td>GET</td><td class="mono">/actuator/health/liveness</td><td>Public</td><td>Liveness probe</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.7 Example calls</h3>
+  <pre># List jobs
+curl -u admin:$ADMIN_PASSWORD -s http://localhost:8080/api/v1/jobs
+
+# Create NOOP job
+curl -u admin:$ADMIN_PASSWORD -s -X POST http://localhost:8080/api/v1/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"demo-job","jobType":"NOOP","payload":"hello","enabled":true,"maxRetries":0,"timeoutSeconds":60,"maxConcurrent":1}'
+
+# Run job id=1
+curl -u operator:$OPERATOR_PASSWORD -s -X POST http://localhost:8080/api/v1/jobs/1/run
+
+# Start workflow
+curl -u operator:$OPERATOR_PASSWORD -s -X POST http://localhost:8080/api/v1/workflows/1/run
+
+# Restart failed workflow execution from step 2
+curl -u operator:$OPERATOR_PASSWORD -s -X POST http://localhost:8080/api/v1/workflows/executions/1/restart \
+  -H 'Content-Type: application/json' -d '{"fromStepOrder":2}'
+
+# Agent claim / complete
+curl -u operator:$OPERATOR_PASSWORD -s -X POST http://localhost:8080/api/v1/agent/agent-1/claim
+curl -u operator:$OPERATOR_PASSWORD -s -X POST http://localhost:8080/api/v1/agent/agent-1/complete/42 \
+  -H 'Content-Type: application/json' -d '{"success":true,"log":"ok","error":null}'</pre>
+
+  <!-- 5 -->
+  <h2><span class="n">5</span>UI routes (quick map)</h2>
+  <table>
+    <thead><tr><th>Path</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">/login</td><td>Sign in (local + optional SSO)</td></tr>
+      <tr><td class="mono">/</td><td>Operations dashboard</td></tr>
+      <tr><td class="mono">/jobs</td><td>Job catalog + create + run</td></tr>
+      <tr><td class="mono">/workflows</td><td>Workflows + create + run</td></tr>
+      <tr><td class="mono">/schedules</td><td>Cron schedules</td></tr>
+      <tr><td class="mono">/agents</td><td>Agent list + register</td></tr>
+      <tr><td class="mono">/executions</td><td>Job &amp; workflow history</td></tr>
+      <tr><td class="mono">/executions/jobs/{id}</td><td>Job execution log</td></tr>
+      <tr><td class="mono">/executions/workflows/{id}</td><td>Workflow steps + restart</td></tr>
+      <tr><td class="mono">/admin/users</td><td>Local user admin (ADMIN)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- 6 -->
+  <h2><span class="n">6</span>Deploy on a local VM</h2>
+  <h3>6.1 Single-node (server runs jobs — simplest)</h3>
+  <pre># 1) Build
+cd /path/to/automation-platform
+mvn -DskipTests package
+
+# 2) Run control plane (embedded H2 — fine for demo only)
+java -jar server/target/automation-server-0.1.0-SNAPSHOT.jar
+
+# Open http://&lt;vm-ip&gt;:8080 and sign in with ADMIN_PASSWORD from .env</pre>
+
+  <h3>6.2 VM with PostgreSQL (recommended)</h3>
+  <pre># Install PostgreSQL; create DB/user "automation"
+export SPRING_PROFILES_ACTIVE=postgres
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/automation
+export SPRING_DATASOURCE_USERNAME=automation
+export SPRING_DATASOURCE_PASSWORD='&lt;strong&gt;'
+export AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD='&lt;strong&gt;'
+export AUTOMATION_EXECUTION_MODE=local   # or agent
+
+java -jar server/target/automation-server-0.1.0-SNAPSHOT.jar</pre>
+
+  <h3>6.3 VM with external agents</h3>
+  <pre># Server
+export AUTOMATION_EXECUTION_MODE=agent
+java -jar server/target/automation-server-0.1.0-SNAPSHOT.jar
+
+# On same or other VMs
+java -jar agent/target/automation-agent-0.1.0-SNAPSHOT.jar \
+  --server http://&lt;server-host&gt;:8080 \
+  --name agent-$(hostname) \
+  --user operator --password '&lt;operator-password&gt;'</pre>
+
+  <div class="callout">
+    <strong>systemd tip</strong>
+    Run server and agents as systemd units with Restart=always; put secrets in EnvironmentFile with 600 permissions.
+  </div>
+
+  <h3>6.4 Optional OIDC on VM</h3>
+  <pre>export AUTOMATION_SECURITY_MODE=hybrid
+export AUTOMATION_SECURITY_OIDC_ISSUER_URI='https://login.microsoftonline.com/&lt;tenant&gt;/v2.0'
+export AUTOMATION_SECURITY_OIDC_CLIENT_ID='...'
+export AUTOMATION_SECURITY_OIDC_CLIENT_SECRET='...'
+# Register redirect: https://&lt;public-host&gt;/login/oauth2/code/oidc</pre>
+
+  <!-- 7 -->
+  <h2><span class="n">7</span>Deploy with Docker Compose</h2>
+  <p class="lead">Brings up Postgres, two server replicas (HA), and two agents in agent execution mode.</p>
+  <pre>cd /path/to/automation-platform
+mvn -DskipTests package
+docker compose up --build
+
+# UI: http://localhost:8080  (also :8081)
+# Default operator for agents: operator / operator</pre>
+  <ul>
+    <li>Shared DB → both app containers; scheduler lease ensures one active scheduler.</li>
+    <li>Agents point at <span class="mono">http://app1:8080</span> inside the compose network.</li>
+  </ul>
+
+  <!-- 8 -->
+  <h2><span class="n">8</span>Deploy to Kubernetes / AKS (Helm)</h2>
+  <h3>8.1 Build and push images</h3>
+  <pre>mvn -DskipTests package
+
+# Server
+docker build -t &lt;acr&gt;.azurecr.io/automation-server:0.1.0 ./server
+docker push &lt;acr&gt;.azurecr.io/automation-server:0.1.0
+
+# Agent
+docker build -t &lt;acr&gt;.azurecr.io/automation-agent:0.1.0 ./agent
+docker push &lt;acr&gt;.azurecr.io/automation-agent:0.1.0
+
+az acr login --name &lt;acr&gt;
+# Ensure AKS can pull (AcrPull on kubelet identity or imagePullSecrets)</pre>
+
+  <h3>8.2 Install chart (in-cluster Postgres)</h3>
+  <pre>helm upgrade --install automation ./charts/automation-platform \
+  --namespace automation --create-namespace \
+  --set image.repository=&lt;acr&gt;.azurecr.io/automation-server \
+  --set image.tag=0.1.0 \
+  --set agent.enabled=true \
+  --set agent.image.repository=&lt;acr&gt;.azurecr.io/automation-agent \
+  --set agent.image.tag=0.1.0 \
+  --set executionMode=agent \
+  --set security.mode=local \
+  --set security.adminPassword='&lt;strong&gt;' \
+  --set security.operatorPassword='&lt;strong&gt;' \
+  --set security.viewerPassword='&lt;strong&gt;'</pre>
+
+  <h3>8.3 Azure Database for PostgreSQL instead of in-cluster DB</h3>
+  <pre>helm upgrade --install automation ./charts/automation-platform \
+  --namespace automation --create-namespace \
+  --set postgres.enabled=false \
+  --set externalDatabase.url='jdbc:postgresql://&lt;server&gt;.postgres.database.azure.com:5432/automation?sslmode=require' \
+  --set externalDatabase.username='...' \
+  --set externalDatabase.password='...' \
+  --set image.repository=... # plus agent/image settings as above</pre>
+
+  <h3>8.4 Ingress + OIDC</h3>
+  <pre># values or --set
+ingress.enabled=true
+ingress.className=webapprouting.kubernetes.azure.com   # example
+ingress.hosts[0].host=automation.example.com
+security.mode=hybrid
+security.oidc.issuerUri=https://login.microsoftonline.com/&lt;tenant&gt;/v2.0
+security.oidc.clientId=...
+security.oidc.clientSecret=...
+
+# IdP redirect URI:
+# https://automation.example.com/login/oauth2/code/oidc</pre>
+
+  <h3>8.5 Chart components</h3>
+  <table>
+    <thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Deployment server (replicas 2)</td><td>Stateless control plane; HA</td></tr>
+      <tr><td>Service server</td><td>ClusterIP port 80 → 8080</td></tr>
+      <tr><td>Deployment agent (optional)</td><td>Workers claim jobs</td></tr>
+      <tr><td>StatefulSet Postgres (optional)</td><td>Dev/small; prefer managed PG in prod</td></tr>
+      <tr><td>Secret</td><td>Passwords + DB password</td></tr>
+      <tr><td>Ingress (optional)</td><td>External HTTPS access</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Namespace access</strong>
+    If your cluster RBAC only allows one namespace, install the chart into that namespace and ensure the image pull secret / ACR permission is available there.
+  </div>
+
+  <!-- 9 -->
+  <h2><span class="n">9</span>Post-deploy verification</h2>
+  <ol>
+    <li><span class="mono">curl -sf http://&lt;host&gt;/actuator/health</span> → UP</li>
+    <li>Open UI → login as admin → dashboard loads</li>
+    <li><span class="mono">GET /api/v1/jobs</span> with Basic auth returns JSON</li>
+    <li>Run a demo job or workflow → execution SUCCESS (local mode) or agent claim SUCCESS (agent mode)</li>
+    <li>Agents page shows ONLINE workers when agent mode is used</li>
+    <li>With 2 server pods: kill one pod; UI/API still works; schedules continue via lease on remaining node</li>
+    <li>OIDC (if enabled): SSO button works; group mapping yields expected role</li>
+  </ol>
+
+  <div class="callout">
+    <strong>Bootstrap users</strong>
+    admin, operator, and viewer. Their passwords are the values you set in .env.
+  </div>
+
+  <footer>
+    <div>
+      Source: develop/automation-platform · See also docs/SECURITY.md, docs/CAPABILITIES.md, README.md
+    </div>
+    <div>Enterprise Automation Platform · Ops guide v0.1</div>
+  </footer>
+</div>
+</body>
+</html>

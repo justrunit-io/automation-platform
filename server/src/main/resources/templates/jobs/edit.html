@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${(canChange ? 'Edit job: ' : 'Job: ') + job.name}">Job</h2>
+      <p class="subtitle"
+         th:text="${canChange ? 'Update definition. Name must stay unique. GIT_RELEASE payload is raw JSON.' : 'Read only.'}">Read only.</p>
+    </div>
+    <a class="btn secondary" th:href="@{/jobs}">Back</a>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Job settings</h3></div>
+    <div class="panel-body">
+      <form th:action="@{/jobs/{id}(id=${job.id})}" method="post">
+        <fieldset class="form-grid" th:disabled="${canChange != true}"
+                  style="border:0;padding:0;margin:0;min-inline-size:0">
+        <div class="full">
+          <label>Name</label>
+          <input name="name" required maxlength="128" th:value="${job.name}"/>
+        </div>
+        <div class="full">
+          <label>Description</label>
+          <input name="description" maxlength="512" th:value="${job.description}"/>
+        </div>
+        <div>
+          <label>Type</label>
+          <select name="jobType">
+            <option th:each="t : ${jobTypes}" th:value="${t}" th:text="${t}"
+                    th:selected="${job.jobType == t}"></option>
+          </select>
+        </div>
+        <div>
+          <label>Max retries</label>
+          <input type="number" name="maxRetries" min="0" max="10" th:value="${job.maxRetries}"/>
+        </div>
+        <div class="full">
+          <label>Payload (COMMAND shell / HTTP URL / NOOP text / GIT_RELEASE JSON)</label>
+          <textarea name="payload" rows="8" th:text="${job.payload}"></textarea>
+        </div>
+        <div class="full">
+          <label>Preferred agent (optional)</label>
+          <input name="preferredAgent" th:value="${job.preferredAgent}" placeholder="finance-host-01"/>
+          <p class="empty" style="margin-top:0.4rem"
+             th:if="${job.workspace != null and job.workspace.agentPool != null}">
+            Workspace pool: <strong th:text="${job.workspace.agentPool.name}">Finance hosts</strong>.
+            Leave this blank and any online member of that pool can run the job.
+            Set one agent name when the command exists only on that host. That host must claim it; the other members leave it queued.
+          </p>
+          <p class="empty" style="margin-top:0.4rem"
+             th:if="${job.workspace == null or job.workspace.agentPool == null}">
+            This workspace has no agent pool. Any online agent can run the job unless a preferred agent is set.
+          </p>
+        </div>
+        <div>
+          <label>Max concurrent</label>
+          <input type="number" name="maxConcurrent" min="1" max="50" th:value="${job.maxConcurrent}"/>
+        </div>
+        <div>
+          <label>Timeout seconds</label>
+          <input type="number" name="timeoutSeconds" min="10" max="86400" th:value="${job.timeoutSeconds}"/>
+        </div>
+        <div class="full">
+          <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+            <input type="checkbox" name="enabled" value="true" th:checked="${job.enabled}"/>
+            Enabled
+          </label>
+        </div>
+        <div class="full" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button th:if="${canChange}" class="btn" type="submit">Save changes</button>
+          <a th:if="${canChange}" class="btn secondary" th:href="@{/schedules(jobId=${job.id})}">Schedule this job</a>
+          <a class="btn secondary" th:href="@{/jobs}">Back to jobs</a>
+        </div>
+        </fieldset>
+      </form>
+      <form th:if="${isWorkspaceAdmin}" th:action="@{/jobs/{id}/delete(id=${job.id})}" method="post" style="margin-top:0.75rem"
+            th:attr="onsubmit=|return confirm('Deleting this job will delete its history. Proceed or cancel?')|">
+        <button class="btn danger" type="submit">Delete job</button>
+      </form>
+    </div>
+  </div>
+</section>
+</html>

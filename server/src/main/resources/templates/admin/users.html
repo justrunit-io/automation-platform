@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>User management</h2>
+      <p class="subtitle">Local accounts (form login / HTTP Basic). OIDC users are managed in your IdP.</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/admin/users}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}" placeholder="Username…"/>
+    </div>
+    <div class="filter-field">
+      <label>Enabled</label>
+      <select name="enabled">
+        <option value="">Any</option>
+        <option value="true" th:selected="${enabledFilter == 'true'}">Yes</option>
+        <option value="false" th:selected="${enabledFilter == 'false'}">No</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/admin/users}">Clear</a>
+    </div>
+  </form>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><h3>Local users</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead>
+          <tr>
+            <th>Username</th>
+            <th>Roles</th>
+            <th>Enabled</th>
+            <th>Created</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="u : ${users}">
+            <td>
+              <strong th:text="${u.username}">admin</strong>
+            </td>
+            <td>
+              <span th:each="r : ${u.roles}" class="tag info" style="margin:0 2px 2px 0"
+                    th:text="${r}">ADMIN</span>
+            </td>
+            <td>
+              <span class="tag" th:classappend="${u.enabled} ? ' success' : ' muted'"
+                    th:text="${u.enabled} ? 'Yes' : 'No'">Yes</span>
+            </td>
+            <td th:text="${u.createdAt}">t</td>
+            <td style="min-width:220px">
+              <form th:action="@{/admin/users/{id}(id=${u.id})}" method="post" class="form-grid"
+                    style="grid-template-columns:1fr;gap:0.4rem;margin-bottom:0.5rem">
+                <div>
+                  <label style="margin:0">Roles</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.25rem">
+                    <label th:each="role : ${allRoles}" style="display:flex;align-items:center;gap:0.25rem;font-size:0.75rem;color:var(--text)">
+                      <input type="checkbox" name="roles" th:value="${role}"
+                             th:checked="${u.roles.contains(role)}"/>
+                      <span th:text="${role}">ADMIN</span>
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+                    <input type="checkbox" name="enabled" value="true" th:checked="${u.enabled}"/>
+                    Enabled
+                  </label>
+                </div>
+                <div>
+                  <label>New password (optional)</label>
+                  <input type="password" name="newPassword" placeholder="leave blank to keep" minlength="6"/>
+                </div>
+                <div style="display:flex;gap:0.4rem">
+                  <button class="btn sm" type="submit">Save</button>
+                </div>
+              </form>
+              <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post"
+                    onsubmit="return confirm('Delete user?');">
+                <button class="btn sm danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(users)}">
+            <td colspan="5" class="empty">No users match your filters.</td>
+          </tr>
+          </tbody>
+        </table>
+        <div th:replace="~{fragments/pager :: pager}"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h3>Create local user</h3></div>
+      <div class="panel-body">
+        <form th:action="@{/admin/users}" method="post" class="form-grid">
+          <div class="full">
+            <label>Username</label>
+            <input name="username" required maxlength="64" autocomplete="off"/>
+          </div>
+          <div class="full">
+            <label>Password</label>
+            <input type="password" name="password" required minlength="6" autocomplete="new-password"/>
+          </div>
+          <div class="full">
+            <label>Roles</label>
+            <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:0.35rem">
+              <label th:each="role : ${allRoles}" style="display:flex;align-items:center;gap:0.3rem;color:var(--text);font-size:0.85rem">
+                <input type="checkbox" name="roles" th:value="${role}"
+                       th:checked="${role.name() == 'VIEWER'}"/>
+                <span th:text="${role}">VIEWER</span>
+              </label>
+            </div>
+          </div>
+          <div class="full">
+            <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+              <input type="checkbox" name="enabled" value="true" checked/>
+              Enabled
+            </label>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Create user</button>
+          </div>
+        </form>
+        <p class="empty" style="margin-top:1rem">
+          <strong>ADMIN</strong> — full config + users ·
+          <strong>OPERATOR</strong> — run jobs/agents ·
+          <strong>VIEWER</strong> — read only
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

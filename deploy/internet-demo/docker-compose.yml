@@ -1,0 +1,207 @@
+# Public Just Run It demo: Postgres, one control-plane node, two agents,
+# Keycloak (OIDC), and Caddy. Only 80/443 are published.
+#
+#   cd deploy/internet-demo
+#   docker compose up --build -d
+
+name: justrunit
+
+# Agents run the job shell. Keep them off root, with no capability to raise privileges.
+x-agent-lock: &agent-lock
+  user: app
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  pids_limit: 256
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: automation
+      POSTGRES_USER: automation
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-keycloak-db.sh:/docker-entrypoint-initdb.d/02-keycloak.sh:ro
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automation -d automation"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1.4
+    command: ["start", "--import-realm", "--http-enabled=true", "--proxy-headers=xforwarded"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://auth.demo.justrunit.io
+      # Admin console is only on the server loopback. Reach it with
+      # ssh -L 18080:127.0.0.1:18080 root@179.236.73.61
+      # then open http://127.0.0.1:18080/admin
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:18080
+      KC_HOSTNAME_STRICT: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: 8080
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./runtime/realm:/opt/keycloak/data/import:ro
+    mem_limit: 1024m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/justrunit/.well-known/openid-configuration HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q issuer <&3",
+        ]
+      interval: 5s
+      timeout: 5s
+      start_period: 90s
+      retries: 40
+    restart: unless-stopped
+
+  app1:
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+    environment: &app-env
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/automation
+      SPRING_DATASOURCE_USERNAME: automation
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTOMATION_EXECUTION_MODE: agent
+      AUTOMATION_SECURITY_MODE: oidc
+      AUTOMATION_SECURITY_OIDC_ISSUER_URI: https://auth.demo.justrunit.io/realms/justrunit
+      AUTOMATION_SECURITY_OIDC_ISSUER_URI_INTERNAL: http://keycloak:8080/realms/justrunit
+      AUTOMATION_SECURITY_OIDC_CLIENT_ID: justrunit-demo
+      AUTOMATION_SECURITY_OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      AUTOMATION_SECURITY_OIDC_ROLES_CLAIM: groups
+      AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
+      AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_OPERATOR_PASSWORD: ${BOOTSTRAP_OPERATOR_PASSWORD}
+      AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_VIEWER_PASSWORD: ${BOOTSTRAP_VIEWER_PASSWORD}
+      AUTOMATION_ARTIFACTS_CACHE_DIR: /app/data/artifacts
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
+      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    volumes:
+      - artifacts1:/app/data/artifacts
+    mem_limit: 1536m
+    depends_on:
+      db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/liveness | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 18
+    restart: unless-stopped
+
+  # Left out of a normal `up`. Caddy and the agents use app1. Start this copy with
+  # `docker compose --profile spare up -d app2` only when a second node is wanted.
+  app2:
+    profiles: ["spare"]
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+    environment:
+      <<: *app-env
+    volumes:
+      - artifacts2:/app/data/artifacts
+    mem_limit: 1280m
+    depends_on:
+      db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/liveness | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 18
+    restart: unless-stopped
+
+  agent1:
+    <<: *agent-lock
+    build:
+      context: ../..
+      dockerfile: agent/Dockerfile
+    environment: &agent-env
+      AUTOMATION_SERVER: http://app1:8080
+      AUTOMATION_USER: operator
+      AUTOMATION_PASSWORD: ${BOOTSTRAP_OPERATOR_PASSWORD}
+      AUTOMATION_POLL_MS: "2000"
+      AUTOMATION_CAPACITY: "5"
+      AUTOMATION_AGENT_NAME: agent-docker-1
+      HOSTNAME: agent-docker-1
+      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    volumes:
+      - agent1-artifacts:/app/data/artifacts
+    mem_limit: 384m
+    depends_on:
+      app1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  agent2:
+    <<: *agent-lock
+    build:
+      context: ../..
+      dockerfile: agent/Dockerfile
+    environment:
+      <<: *agent-env
+      AUTOMATION_AGENT_NAME: agent-docker-2
+      HOSTNAME: agent-docker-2
+    volumes:
+      - agent2-artifacts:/app/data/artifacts
+    mem_limit: 384m
+    depends_on:
+      app1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    depends_on:
+      - app1
+      - keycloak
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  artifacts1:
+  artifacts2:
+  agent1-artifacts:
+  agent2-artifacts:
+  caddy-data:
+  caddy-config:

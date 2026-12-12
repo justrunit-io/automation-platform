@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "automation.fullname" . }}-config
+  labels:
+    {{- include "automation.labels" . | nindent 4 }}
+data:
+  SPRING_PROFILES_ACTIVE: "postgres"
+  AUTOMATION_EXECUTION_MODE: {{ .Values.executionMode | quote }}
+  AUTOMATION_SECURITY_MODE: "local"

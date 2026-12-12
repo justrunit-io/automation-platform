@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="page-header">
+    <div>
+      <h2>Groups / Workspaces</h2>
+      <p class="muted">Admin: create shared groups and manage membership. PLATFORM holds shared company jobs.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Platform</h3>
+    <p class="muted" th:if="${platform != null}">
+      <strong th:text="${platform.name}">Platform</strong>
+      · slug <code th:text="${platform.slug}">platform</code>
+      · visible to all authenticated users (edit: admin only)
+      · agent pool
+      <span th:text="${platform.agentPool != null ? platform.agentPool.name : 'any online agent'}">any online agent</span>
+      · <a th:href="@{/admin/workspaces/{id}(id=${platform.id})}">Set pool</a>
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <h3>Create group</h3>
+    <form th:action="@{/admin/workspaces}" method="post" class="form-grid">
+      <label>Name <input class="input" name="name" required placeholder="EU Analytics"/></label>
+      <label>Slug (optional) <input class="input" name="slug" placeholder="eu-analytics"/></label>
+      <button class="btn" type="submit">Create group</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Groups</h3>
+    <table class="table" th:if="${!groups.isEmpty()}">
+      <thead>
+      <tr><th>Name</th><th>Slug</th><th>Agent pool</th><th></th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="g : ${groups}">
+        <td th:text="${g.name}">name</td>
+        <td><code th:text="${g.slug}">slug</code></td>
+        <td th:text="${g.agentPool != null ? g.agentPool.name : '—'}">—</td>
+        <td>
+          <a class="btn sm" th:href="@{/admin/workspaces/{id}(id=${g.id})}">Members</a>
+          <form th:action="@{/admin/workspaces/{id}/delete(id=${g.id})}" method="post" style="display:inline"
+                th:attr="onsubmit=|return confirm('Delete ${g.name} and everything in it? Jobs, workflows, schedules, run history, and members will be removed.')|">
+            <button class="btn sm danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="muted" th:if="${groups.isEmpty()}">No groups yet. Create one above.</p>
+  </div>
+</section>
+</html>

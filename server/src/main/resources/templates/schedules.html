@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Schedules</h2>
+      <p class="subtitle">Cron-based triggers for jobs and workflows (6-field Spring cron).</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/schedules}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}" placeholder="Name or cron…"/>
+    </div>
+    <div class="filter-field">
+      <label>Enabled</label>
+      <select name="enabled">
+        <option value="">Any</option>
+        <option value="true" th:selected="${enabledFilter == 'true'}">Yes</option>
+        <option value="false" th:selected="${enabledFilter == 'false'}">No</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/schedules}">Clear</a>
+    </div>
+  </form>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><h3>Active schedules</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead>
+          <tr><th>Name</th><th>Schedule</th><th>Target</th><th>Last / Next</th><th>Enabled</th><th></th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="s : ${schedules}">
+            <td th:text="${s.name}">name</td>
+            <td>
+              <div class="mono" style="border:none;background:transparent;padding:0"
+                   th:attr="data-cron-expression=${s.cronExpression}"
+                   th:text="${s.cronExpression}">0 * * * * *</div>
+              <div class="cron-desc-inline" data-cron-desc></div>
+            </td>
+            <td>
+              <span th:if="${s.job != null}" th:text="'Job: ' + ${s.job.name}"></span>
+              <span th:if="${s.workflow != null}" th:text="'WF: ' + ${s.workflow.name}"></span>
+            </td>
+            <td>
+              <div th:text="${s.lastFiredAt}">last</div>
+              <div style="color:var(--muted);font-size:0.8rem" th:text="${s.nextFireAt}">next</div>
+            </td>
+            <td th:text="${s.enabled} ? 'Yes' : 'No'">Yes</td>
+            <td>
+              <a class="btn sm secondary" th:href="@{/schedules/{id}/edit(id=${s.id})}"
+                 th:text="${canChange ? 'Edit' : 'View'}">View</a>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(schedules)}">
+            <td colspan="6" class="empty">No schedules match your filters.</td>
+          </tr>
+          </tbody>
+        </table>
+        <div th:replace="~{fragments/pager :: pager}"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="create-schedule" th:if="${canChange}">
+      <div class="panel-header">
+        <h3>Create schedule</h3>
+      </div>
+      <div class="panel-body">
+        <div th:if="${prefillJobId != null or prefillWorkflowId != null}"
+             class="flash" style="margin-bottom:0.85rem">
+          Target pre-filled:
+          <strong th:text="${prefillTargetLabel}">Job id=1</strong>
+          — set cron (and name if needed), then create.
+        </div>
+        <form th:action="@{/schedules}" method="post" class="form-grid">
+          <div class="full">
+            <label>Name</label>
+            <input name="name" required th:value="${prefillScheduleName}"/>
+          </div>
+          <div class="full cron-field">
+            <label>Cron (sec min hour day month weekday)</label>
+            <input name="cronExpression" id="create-cron" required value="0 */5 * * * *"
+                   class="mono" data-cron-input data-cron-desc-for="create-cron-desc"
+                   autocomplete="off" spellcheck="false"/>
+            <div id="create-cron-desc" class="cron-desc" data-cron-desc role="status" aria-live="polite"></div>
+          </div>
+          <div>
+            <label>Job ID (numeric database id)</label>
+            <input name="jobId" type="number" th:value="${prefillJobId}"/>
+          </div>
+          <div>
+            <label>Workflow ID (numeric database id)</label>
+            <input name="workflowId" type="number" th:value="${prefillWorkflowId}"/>
+          </div>
+          <div class="full">
+            <p class="empty">
+              Jobs: <span th:each="j : ${jobs}" th:text="${j.id}+'='+${j.name}+' '">1=a</span><br/>
+              Workflows: <span th:each="w : ${workflows}" th:text="${w.id}+'='+${w.name}+' '">1=w</span>
+            </p>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Create schedule</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

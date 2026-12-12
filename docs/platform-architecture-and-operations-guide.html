@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Enterprise Automation Platform — Architecture, Capabilities &amp; Operations Guide</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --surface: #f8fafc;
+      --accent: #1d4ed8;
+      --ok: #166534;
+      --warn: #9a3412;
+      --header: #0b1220;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm 14mm;
+      @bottom-center {
+        content: "Enterprise Automation Platform · Confidential operations reference · Page " counter(page);
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 9.5pt;
+      line-height: 1.45;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page { max-width: 190mm; margin: 0 auto; }
+    header.cover {
+      border-bottom: 4px solid var(--header);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    header.cover .eyebrow {
+      font-size: 8pt; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    header.cover h1 {
+      font-size: 20pt; letter-spacing: -0.02em; line-height: 1.15;
+      color: var(--header); margin-bottom: 8px;
+    }
+    header.cover .lead {
+      color: var(--muted); font-size: 10pt; max-width: 48em; margin-bottom: 12px;
+    }
+    .meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      font-size: 8pt; color: var(--muted);
+    }
+    .meta-grid div {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 8px 10px;
+    }
+    .meta-grid strong { display: block; color: var(--ink); font-size: 8.5pt; margin-bottom: 2px; }
+    h2 {
+      font-size: 12.5pt; margin: 18px 0 8px; padding-bottom: 4px;
+      border-bottom: 2px solid var(--header); color: var(--header);
+      page-break-after: avoid;
+    }
+    h2 .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.45em; height: 1.45em; background: var(--header); color: #fff;
+      border-radius: 3px; font-size: 9pt; margin-right: 6px; font-weight: 700;
+    }
+    h3 {
+      font-size: 10.5pt; margin: 12px 0 6px; color: var(--ink);
+      page-break-after: avoid;
+    }
+    h4 { font-size: 9.5pt; margin: 8px 0 4px; color: var(--muted); }
+    p { margin-bottom: 7px; }
+    p.lead { color: var(--muted); font-size: 9pt; margin-bottom: 8px; }
+    ul, ol { margin: 0 0 8px 1.25em; }
+    li { margin-bottom: 3px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 8.2pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--line); padding: 5px 7px;
+      text-align: left; vertical-align: top;
+    }
+    th {
+      background: var(--surface); font-size: 7.2pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); font-weight: 700;
+    }
+    code, .mono {
+      font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+      font-size: 7.8pt;
+    }
+    pre {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 9px 11px; font-size: 7.4pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+      font-family: Consolas, ui-monospace, monospace; line-height: 1.4;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .callout {
+      border-left: 3px solid var(--accent); background: #eff6ff;
+      padding: 8px 11px; margin: 10px 0; font-size: 8.5pt; page-break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: #fff7ed; }
+    .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+    .callout strong { display: block; margin-bottom: 3px; }
+    .toc {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px 16px; margin: 12px 0 16px;
+      page-break-inside: avoid;
+    }
+    .toc strong { display: block; margin-bottom: 6px; font-size: 9.5pt; }
+    .toc ol { margin-bottom: 0; columns: 2; column-gap: 18px; }
+    .toc li { margin-bottom: 3px; font-size: 8.5pt; }
+    .diagram {
+      background: #0b1220; color: #e2e8f0; border-radius: 8px;
+      padding: 12px 14px; font-family: Consolas, ui-monospace, monospace;
+      font-size: 7.2pt; line-height: 1.4; white-space: pre; overflow: hidden;
+      margin-bottom: 10px; page-break-inside: avoid;
+    }
+    .tag {
+      display: inline-block; font-size: 7pt; font-weight: 700;
+      padding: 1px 6px; border-radius: 3px; background: #e0e7ff; color: #3730a3;
+    }
+    .tag.op { background: #dcfce7; color: #166534; }
+    .tag.adm { background: #fee2e2; color: #991b1b; }
+    .tag.v { background: #e2e8f0; color: #334155; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .card {
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+      background: #fff; page-break-inside: avoid;
+    }
+    .card h4 { margin-top: 0; color: var(--ink); font-size: 9.5pt; }
+    .page-break { page-break-before: always; }
+    footer.doc {
+      margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line);
+      font-size: 7.5pt; color: var(--muted);
+    }
+    @media screen {
+      body { background: #e2e8f0; padding: 20px; }
+      .page { background: #fff; padding: 16mm 14mm; box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ========== COVER ========== -->
+  <header class="cover">
+    <div class="eyebrow">Product &amp; operations reference</div>
+    <h1>Enterprise Automation Platform</h1>
+    <p class="lead">
+      A thorough guide to platform capabilities, deployment options, configuration,
+      security (including corporate OIDC / Okta), and concepts for scaling and high availability.
+      Intended for architects, platform engineers, and operations teams evaluating or operating the system.
+    </p>
+    <div class="meta-grid">
+      <div>
+        <strong>Document type</strong>
+        Architecture &amp; operations guide
+      </div>
+      <div>
+        <strong>Product version</strong>
+        0.1.0-SNAPSHOT · Java 21 / Spring Boot 3.3
+      </div>
+      <div>
+        <strong>Audience</strong>
+        Architecture · Platform · Security · Ops
+      </div>
+    </div>
+  </header>
+
+  <div class="toc">
+    <strong>Contents</strong>
+    <ol>
+      <li>Executive overview</li>
+      <li>Capabilities &amp; abilities</li>
+      <li>Architecture &amp; object model</li>
+      <li>Deployment models</li>
+      <li>Configuration reference</li>
+      <li>Security model</li>
+      <li>Corporate SSO (Okta / Entra / Keycloak)</li>
+      <li>Scaling &amp; high availability</li>
+      <li>Operations, observability &amp; runbooks</li>
+      <li>Roadmap &amp; non-goals</li>
+      <li>Appendix — API &amp; quick commands</li>
+    </ol>
+  </div>
+
+  <!-- ========== 1 ========== -->
+  <h2><span class="n">1</span> Executive overview</h2>
+  <p class="lead">
+    The Enterprise Automation Platform is a web-based, container-ready <strong>workload automation control plane</strong>
+    in the same problem space as classic enterprise schedulers (Automic / ONE Automation–class systems):
+    define jobs, chain them into workflows, trigger them on schedules or on demand, run them on distributed agents,
+    and retain execution history with role-based access control.
+  </p>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>What it is</h4>
+      <ul>
+        <li>Control plane: UI + REST + scheduler engine</li>
+        <li>Optional out-of-process <strong>agents</strong> that claim and execute work</li>
+        <li>PostgreSQL (production) or H2 (dev) as system of record</li>
+        <li>Local users + optional OIDC SSO (Okta, Entra ID, Keycloak)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What it is not</h4>
+      <ul>
+        <li>Not a full Automic UC4 migration/transport tool</li>
+        <li>Not a certified SAP / mainframe adapter suite</li>
+        <li>Not a visual low-code designer (MVP is form + REST based)</li>
+        <li>Not a multi-tenant SaaS product out of the box</li>
+      </ul>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Module</th><th>Artifact</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>server</code></td>
+        <td><code>automation-server</code></td>
+        <td>Control plane — Thymeleaf UI, REST API, scheduler, workflow engine, security</td>
+      </tr>
+      <tr>
+        <td><code>agent</code></td>
+        <td><code>automation-agent</code></td>
+        <td>Worker process — register, heartbeat, claim work, execute, complete</td>
+      </tr>
+      <tr>
+        <td><code>charts/automation-platform</code></td>
+        <td>Helm chart</td>
+        <td>Kubernetes / AKS deployment (HA server + agents + optional Postgres)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 2 ========== -->
+  <h2><span class="n">2</span> Capabilities &amp; abilities</h2>
+  <p class="lead">
+    This section describes what the platform can do today. Capabilities are organized by operational domain.
+  </p>
+
+  <h3>2.1 Job management</h3>
+  <p>
+    A <strong>job</strong> is the atomic unit of work. Jobs are created in the UI or via REST, may be enabled or disabled,
+    and support concurrency limits, retries, timeouts, and optional preferred agent affinity.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Job type</th><th>Ability</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>NOOP</code></td>
+        <td>Simulated work unit</td>
+        <td>Useful for demos, pipeline tests, and workflow scaffolding</td>
+      </tr>
+      <tr>
+        <td><code>COMMAND</code></td>
+        <td>Local process / command payload</td>
+        <td>Executed on control plane (local mode) or agent host (agent mode)</td>
+      </tr>
+      <tr>
+        <td><code>HTTP</code></td>
+        <td>HTTP call to a URL</td>
+        <td>Integration-style probes and webhook-like invocations</td>
+      </tr>
+      <tr>
+        <td><code>GIT_RELEASE</code></td>
+        <td>Download GitHub/GitLab release asset → cache → execute</td>
+        <td>Run versioned binaries on schedule without baking tools into images</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>GIT_RELEASE in brief</strong>
+    Resolve a release (tag or latest), download the named asset (or regex match), optional SHA-256 check,
+    cache under <code>automation.artifacts.cache-dir</code>, mark executable, run with configured args.
+    Private repos use a token from an environment variable (default <code>GITHUB_TOKEN</code>).
+  </div>
+
+  <h3>2.2 Workflows</h3>
+  <ul>
+    <li><strong>Serial (and ordered) job chains</strong> — workflow definition with ordered steps referencing jobs</li>
+    <li><strong>Step conditions</strong> — <code>ALWAYS</code>, <code>ON_SUCCESS</code>, <code>ON_FAILURE</code>, plus optional expressions such as <code>STEP:n=SUCCESS</code></li>
+    <li><strong>Run now</strong> from UI or API</li>
+    <li><strong>Restart from failed step</strong> — resume a failed workflow execution from a chosen step order</li>
+  </ul>
+
+  <h3>2.3 Scheduling</h3>
+  <ul>
+    <li>Cron-based schedules (Spring 6-field: second minute hour day month weekday)</li>
+    <li>Target a job or a workflow</li>
+    <li>Enable/disable style lifecycle via definition state</li>
+    <li>Scheduler tick and lease controlled by configuration (see §5 and §8)</li>
+  </ul>
+
+  <h3>2.4 Agents &amp; execution</h3>
+  <table>
+    <thead>
+      <tr><th>Capability</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Registration</td><td>Agents register by name/hostname/capacity via UI or API</td></tr>
+      <tr><td>Heartbeat</td><td>Periodic heartbeat keeps status ONLINE; stale agents mark OFFLINE</td></tr>
+      <tr><td>Claim / complete</td><td>Workers pull work (<code>claim</code>) and report results (<code>complete</code>)</td></tr>
+      <tr><td>Capacity</td><td>Per-agent concurrent load; assignment prefers free capacity</td></tr>
+      <tr><td>Preferred agent</td><td>Jobs may pin to a named agent when online and free</td></tr>
+      <tr><td>Remove agent</td><td>UI Remove / API DELETE; blocks if active work unless force; clears historical agent FK</td></tr>
+      <tr><td>Execution modes</td><td><code>local</code> — server runs jobs; <code>agent</code> — external workers claim jobs</td></tr>
+      <tr><td>Status lifecycle</td><td>QUEUED → RUNNING → SUCCESS / FAILED (plus WAITING, CANCELLED as applicable)</td></tr>
+      <tr><td>Retries &amp; concurrency</td><td>Per-job max retries, max concurrent, timeout seconds</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.5 History, search &amp; operations UX</h3>
+  <ul>
+    <li><strong>Dashboard</strong> — counts for jobs, agents, queued/running/success/failed, recent runs, audit snippet</li>
+    <li><strong>Search / filter / paging</strong> on jobs, executions (job &amp; workflow), workflows, schedules, users (default page size 20, max 100)</li>
+    <li><strong>Execution detail</strong> — logs, errors, agent, timing; workflow detail with step list and restart</li>
+    <li><strong>Audit events</strong> — create/update/delete/enqueue style records for accountability</li>
+    <li><strong>Actuator health</strong> — liveness/readiness for orchestration platforms</li>
+  </ul>
+
+  <h3>2.6 Capability maturity matrix (summary)</h3>
+  <table>
+    <thead>
+      <tr><th>Domain</th><th>MVP (current)</th><th>Typical next steps</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Jobs</td><td>NOOP, COMMAND, HTTP, GIT_RELEASE</td><td>Container image jobs, richer variable prompts</td></tr>
+      <tr><td>Workflows</td><td>Ordered steps, conditions, restart</td><td>Parallel fan-out, nested workflows</td></tr>
+      <tr><td>Scheduling</td><td>Cron</td><td>Business calendars, blackout windows</td></tr>
+      <tr><td>Agents</td><td>Register, heartbeat, claim, remove</td><td>mTLS, agent groups, richer metrics</td></tr>
+      <tr><td>Security</td><td>Local RBAC + OIDC hybrid</td><td>Fine ABAC, SIEM export, agent SSO</td></tr>
+      <tr><td>HA</td><td>Multi-replica + DB lease + Postgres</td><td>Multi-region, read replicas, GitOps</td></tr>
+      <tr><td>Notifications</td><td>Stub hooks</td><td>Email / Slack / escalation</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 3 ========== -->
+  <div class="page-break"></div>
+  <h2><span class="n">3</span> Architecture &amp; object model</h2>
+
+  <h3>3.1 Logical architecture</h3>
+  <div class="diagram">UI / REST clients
+        │
+        ▼
+┌───────────────────┐     ┌───────────────────┐
+│  App node (server)│ ... │  App node (server)│   N replicas, horizontally scalable
+└─────────┬─────────┘     └─────────┬─────────┘
+          │      shared database    │
+          └────────────┬────────────┘
+                       ▼
+              ┌─────────────────┐
+              │   PostgreSQL    │   system of record (definitions + runtime state)
+              └────────▲────────┘
+                       │
+          Agents claim work / report status via API (agent mode)
+                       │
+              ┌────────┴────────┐
+              │ agent-1  agent-2│   optional scale-out workers
+              └─────────────────┘</div>
+
+  <h3>3.2 Object model</h3>
+  <table>
+    <thead>
+      <tr><th>Object</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>JobDefinition</strong></td><td>Atomic reusable work unit (type, payload, limits, preferred agent)</td></tr>
+      <tr><td><strong>WorkflowDefinition</strong></td><td>Orchestrated ordered steps over jobs, with conditions</td></tr>
+      <tr><td><strong>ScheduleDefinition</strong></td><td>Cron expression targeting a job or workflow</td></tr>
+      <tr><td><strong>Agent</strong></td><td>Execution endpoint with capacity and health</td></tr>
+      <tr><td><strong>JobExecution</strong></td><td>Runtime instance of a job (status, logs, agent, attempts)</td></tr>
+      <tr><td><strong>WorkflowExecution</strong></td><td>Runtime instance of a workflow (step progress, message)</td></tr>
+      <tr><td><strong>AppUser</strong></td><td>Local account with roles (for form login and HTTP Basic)</td></tr>
+      <tr><td><strong>AuditEvent</strong></td><td>Who changed or triggered what</td></tr>
+      <tr><td><strong>SchedulerLock</strong></td><td>DB lease ensuring a single active scheduler owner among app nodes</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.3 Execution flow (agent mode)</h3>
+  <ol>
+    <li>User or schedule enqueues a job or starts a workflow.</li>
+    <li>Engine records <code>JobExecution</code> in <code>QUEUED</code> state in the database.</li>
+    <li>An online agent with free capacity calls <code>POST /api/v1/agent/{name}/claim</code>.</li>
+    <li>Agent executes the work locally (including GIT_RELEASE download/cache if applicable).</li>
+    <li>Agent calls <code>complete</code> with success/failure and log text; control plane updates history and workflow step progress.</li>
+  </ol>
+  <p>
+    In <strong>local</strong> mode, the control plane itself performs execution (convenient for demos and single-node labs).
+    Corporate production almost always uses <strong>agent</strong> mode so work runs off the control plane hosts.
+  </p>
+
+  <!-- ========== 4 ========== -->
+  <h2><span class="n">4</span> Deployment models</h2>
+  <p class="lead">
+    Choose a deployment model based on environment maturity. All models share the same application binaries;
+    only topology, database, and security settings change.
+  </p>
+
+  <h3>4.1 Local JAR (development)</h3>
+  <ul>
+    <li>Build: <code>mvn -pl server -DskipTests package</code></li>
+    <li>Run: <code>java -jar server/target/automation-server-*.jar</code></li>
+    <li>Default DB: <strong>H2 in-memory</strong> (data lost on restart)</li>
+    <li>Default execution mode: <code>local</code></li>
+    <li>UI: <code>http://localhost:8080</code></li>
+  </ul>
+  <pre>mvn test
+mvn -pl server spring-boot:run
+# or
+java -jar server/target/automation-server-0.1.0-SNAPSHOT.jar</pre>
+
+  <h3>4.2 Docker Compose (recommended lab / team sandbox)</h3>
+  <p>
+    Compose stack provides <strong>Postgres 16</strong>, two control-plane nodes (ports 8080 and 8081),
+    and two agents. Multi-stage Dockerfiles build from source (Maven inside the image).
+  </p>
+  <pre>cd automation-platform
+# Prefer Compose v2 plugin; if missing as root use ./bin/docker-compose
+./bin/docker-compose up --build -d
+./bin/docker-compose ps
+./bin/docker-compose logs -f app1 agent1</pre>
+  <table>
+    <thead>
+      <tr><th>Service</th><th>Endpoint / notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>db</code></td><td>Postgres 16 · volume <code>pgdata</code> · host port 5432</td></tr>
+      <tr><td><code>app1</code></td><td>http://localhost:8080 · profile <code>postgres</code> · mode <code>agent</code></td></tr>
+      <tr><td><code>app2</code></td><td>http://localhost:8081 · second HA node</td></tr>
+      <tr><td><code>agent1</code> / <code>agent2</code></td><td><code>agent-docker-1</code>, <code>agent-docker-2</code> claim work from app1</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Set credentials before any shared network</strong>
+    Compose requires <code>POSTGRES_PASSWORD</code>, <code>ADMIN_PASSWORD</code>, <code>OPERATOR_PASSWORD</code>, and <code>VIEWER_PASSWORD</code> from <code>.env</code>. It does not ship passwords.
+  </div>
+
+  <h3>4.3 Kubernetes / AKS (Helm)</h3>
+  <p>
+    Chart path: <code>charts/automation-platform</code>. Typical production pattern:
+  </p>
+  <ul>
+    <li>Build and push server and agent images to a private registry (ACR, ECR, Harbor)</li>
+    <li>Install/upgrade via Helm with strong secrets</li>
+    <li>Disable in-cluster Postgres; point at managed PostgreSQL with TLS</li>
+    <li>Enable Ingress + TLS certificates for the public hostname</li>
+    <li>Scale <code>replicaCount</code> (server) and <code>agent.replicaCount</code> independently</li>
+  </ul>
+  <pre>helm upgrade --install automation ./charts/automation-platform \
+  --namespace automation --create-namespace \
+  --set image.repository=&lt;acr&gt;.azurecr.io/automation-server \
+  --set image.tag=0.1.0 \
+  --set agent.image.repository=&lt;acr&gt;.azurecr.io/automation-agent \
+  --set agent.image.tag=0.1.0 \
+  --set security.mode=hybrid \
+  --set security.adminPassword='&lt;strong&gt;' \
+  --set security.operatorPassword='&lt;strong&gt;' \
+  --set postgres.enabled=false \
+  --set externalDatabase.url='jdbc:postgresql://...:5432/automation?sslmode=require' \
+  --set externalDatabase.username='...' \
+  --set externalDatabase.password='...'</pre>
+
+  <h3>4.4 Standalone agent process</h3>
+  <pre># Control plane must use AUTOMATION_EXECUTION_MODE=agent
+java -jar agent/target/automation-agent-0.1.0-SNAPSHOT.jar \
+  --server https://automation.example.com \
+  --name agent-batch-01 \
+  --user operator --password '&lt;secret&gt;'</pre>
+  <p>
+    Agents authenticate with <strong>HTTP Basic</strong> using a local operator (or admin) account.
+    They do not use interactive Okta browser login.
+  </p>
+
+  <!-- ========== 5 ========== -->
+  <div class="page-break"></div>
+  <h2><span class="n">5</span> Configuration reference</h2>
+  <p class="lead">
+    Configuration is provided via Spring Boot properties and environment variables.
+    Production deployments should inject secrets from a secret manager or Kubernetes Secrets—never commit secrets to git.
+  </p>
+
+  <h3>5.1 Core runtime</h3>
+  <table>
+    <thead>
+      <tr><th>Property / env</th><th>Default</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>server.port</code></td>
+        <td>8080</td>
+        <td>HTTP listen port</td>
+      </tr>
+      <tr>
+        <td><code>AUTOMATION_EXECUTION_MODE</code></td>
+        <td><code>local</code></td>
+        <td><code>local</code> = server executes; <code>agent</code> = workers claim</td>
+      </tr>
+      <tr>
+        <td><code>automation.scheduler.tick-ms</code></td>
+        <td>2000</td>
+        <td>Scheduler loop interval</td>
+      </tr>
+      <tr>
+        <td><code>automation.scheduler.lease-seconds</code></td>
+        <td>15</td>
+        <td>DB lease duration for primary scheduler ownership</td>
+      </tr>
+      <tr>
+        <td><code>AUTOMATION_ARTIFACTS_CACHE_DIR</code></td>
+        <td><code>./data/artifacts</code></td>
+        <td>GIT_RELEASE cache root per executor host</td>
+      </tr>
+      <tr>
+        <td><code>AUTOMATION_ARTIFACTS_ALLOW_HTTP</code></td>
+        <td>false</td>
+        <td>Allow non-TLS asset downloads (not recommended)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 Database</h3>
+  <table>
+    <thead>
+      <tr><th>Profile / mode</th><th>Database</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Default (no profile)</td>
+        <td>H2 in-memory</td>
+        <td>Dev only; console at <code>/h2</code></td>
+      </tr>
+      <tr>
+        <td><code>postgres</code> profile</td>
+        <td>PostgreSQL</td>
+        <td>Required for multi-node HA and durable history</td>
+      </tr>
+    </tbody>
+  </table>
+  <pre># Postgres profile env (Compose / K8s)
+SPRING_PROFILES_ACTIVE=postgres
+SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/automation
+SPRING_DATASOURCE_USERNAME=automation
+SPRING_DATASOURCE_PASSWORD=&lt;secret&gt;</pre>
+  <p>
+    Schema evolution uses Hibernate <code>ddl-auto: update</code> in the current release.
+    Enterprises often move to Flyway/Liquibase for stricter change control in later hardening.
+  </p>
+
+  <h3>5.3 Security environment variables</h3>
+  <table>
+    <thead>
+      <tr><th>Variable</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>AUTOMATION_SECURITY_MODE</code></td><td><code>local</code> | <code>hybrid</code> | <code>oidc</code></td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_ADMIN_PASSWORD</code></td><td>Initial admin password</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_OPERATOR_PASSWORD</code></td><td>Initial operator password (agents)</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_LOCAL_BOOTSTRAP_VIEWER_PASSWORD</code></td><td>Initial viewer password</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_OIDC_ISSUER_URI</code></td><td>OIDC issuer (Okta / Entra / Keycloak)</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_OIDC_CLIENT_ID</code></td><td>OIDC client id</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_OIDC_CLIENT_SECRET</code></td><td>OIDC client secret</td></tr>
+      <tr><td><code>AUTOMATION_SECURITY_OIDC_ROLES_CLAIM</code></td><td>Token claim for roles/groups (default <code>roles</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.4 Agent process configuration</h3>
+  <table>
+    <thead>
+      <tr><th>Flag / env</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--server</code> / <code>AUTOMATION_SERVER</code></td><td>Control plane base URL</td></tr>
+      <tr><td><code>--name</code> / <code>AUTOMATION_AGENT_NAME</code></td><td>Unique agent name</td></tr>
+      <tr><td><code>--user</code> / <code>AUTOMATION_USER</code></td><td>Basic auth username</td></tr>
+      <tr><td><code>--password</code> / <code>AUTOMATION_PASSWORD</code></td><td>Basic auth password</td></tr>
+      <tr><td><code>--capacity</code> / <code>AUTOMATION_CAPACITY</code></td><td>Max concurrent claims</td></tr>
+      <tr><td><code>--poll-ms</code> / <code>AUTOMATION_POLL_MS</code></td><td>Idle poll interval when no work</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ========== 6 ========== -->
+  <h2><span class="n">6</span> Security model</h2>
+
+  <h3>6.1 Security modes</h3>
+  <table>
+    <thead>
+      <tr><th>Mode</th><th>UI</th><th>API / agents</th><th>When to use</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>local</code></td>
+        <td>Form login</td>
+        <td>HTTP Basic (local users)</td>
+        <td>Labs, air-gapped, no corporate IdP yet</td>
+      </tr>
+      <tr>
+        <td><code>hybrid</code></td>
+        <td>Form + <strong>Sign in with SSO</strong></td>
+        <td>HTTP Basic (local users)</td>
+        <td><strong>Recommended for corporations</strong> adopting Okta/Entra</td>
+      </tr>
+      <tr>
+        <td><code>oidc</code></td>
+        <td>SSO primary (local form still possible for break-glass)</td>
+        <td>HTTP Basic (local users)</td>
+        <td>SSO-first browser experience</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 Roles (RBAC)</h3>
+  <table>
+    <thead>
+      <tr><th>Role</th><th>Badge</th><th>Capabilities</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>VIEWER</td>
+        <td><span class="tag v">VIEWER</span></td>
+        <td>Read UI pages and GET APIs; no mutations</td>
+      </tr>
+      <tr>
+        <td>OPERATOR</td>
+        <td><span class="tag op">OPERATOR</span></td>
+        <td>VIEWER + run jobs/workflows, agent register/heartbeat/claim/complete, remove agents</td>
+      </tr>
+      <tr>
+        <td>ADMIN</td>
+        <td><span class="tag adm">ADMIN</span></td>
+        <td>OPERATOR + create/update jobs, workflows, schedules; manage local users</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Higher roles include lower authorities for authorization checks (ADMIN implies OPERATOR and VIEWER).
+    Spring Security authorities are <code>ROLE_VIEWER</code>, <code>ROLE_OPERATOR</code>, <code>ROLE_ADMIN</code>.
+  </p>
+
+  <h3>6.3 Local accounts</h3>
+  <ul>
+    <li>Stored in table <code>app_users</code> with BCrypt password hashes</li>
+    <li>Bootstrap accounts created on first start from configuration</li>
+    <li>Admin UI: <code>/admin/users</code> (ADMIN only)</li>
+    <li>REST: <code>/api/v1/admin/users</code> (ADMIN only)</li>
+    <li>Default lab accounts: admin / operator / viewer — <strong>must be rotated</strong> outside personal demos</li>
+  </ul>
+
+  <h3>6.4 Authentication channels</h3>
+  <table>
+    <thead>
+      <tr><th>Client</th><th>Mechanism</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Browser (local form)</td><td>Session cookie after form login</td></tr>
+      <tr><td>Browser (SSO)</td><td>OIDC authorization code flow → application session</td></tr>
+      <tr><td>curl / scripts / agents</td><td>HTTP Basic with local users</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>OIDC users are not mirrored into app_users</strong>
+    Membership and group assignment remain in the IdP. Local users continue to exist for agents, automation clients, and break-glass administration.
+  </div>
+
+  <h3>6.5 CSRF and API protection</h3>
+  <ul>
+    <li>Browser form POSTs are CSRF-protected (Thymeleaf forms include tokens)</li>
+    <li>REST under <code>/api/**</code> ignores CSRF for machine clients using Basic auth</li>
+    <li>Sensitive mutations require OPERATOR or ADMIN as defined in security configuration</li>
+  </ul>
+
+  <!-- ========== 7 ========== -->
+  <div class="page-break"></div>
+  <h2><span class="n">7</span> Corporate SSO (Okta / Entra ID / Keycloak)</h2>
+  <p class="lead">
+    The platform speaks standard <strong>OpenID Connect</strong>. Okta, Microsoft Entra ID, and Keycloak are supported
+    by configuring issuer, client credentials, and role/group claim mapping.
+  </p>
+
+  <h3>7.1 IdP application checklist</h3>
+  <ol>
+    <li>Create an OIDC <strong>Web</strong> application (authorization code grant).</li>
+    <li>Set sign-in redirect URI exactly to:
+      <code>https://&lt;public-host&gt;/login/oauth2/code/oidc</code></li>
+    <li>Record issuer URL, client ID, and client secret.</li>
+    <li>Create groups for platform roles, for example:
+      <code>automation-admins</code>, <code>automation-operators</code>, <code>automation-viewers</code>.</li>
+    <li>Ensure groups (or app roles) are emitted into tokens / userinfo under a claim you will map
+      (often <code>groups</code> in Okta, or custom roles).</li>
+    <li>Assign corporate users to the appropriate groups.</li>
+  </ol>
+
+  <h3>7.2 Platform configuration example (Okta-style)</h3>
+  <pre>AUTOMATION_SECURITY_MODE=hybrid
+AUTOMATION_SECURITY_OIDC_ISSUER_URI=https://your-org.okta.com/oauth2/default
+AUTOMATION_SECURITY_OIDC_CLIENT_ID=&lt;client-id&gt;
+AUTOMATION_SECURITY_OIDC_CLIENT_SECRET=&lt;secret&gt;
+AUTOMATION_SECURITY_OIDC_ROLES_CLAIM=groups</pre>
+  <p>Role mapping (defaults already include the automation-* group names):</p>
+  <pre>automation:
+  security:
+    mode: hybrid
+    oidc:
+      issuer-uri: https://your-org.okta.com/oauth2/default
+      client-id: ...
+      client-secret: ...
+      roles-claim: groups
+      default-role: VIEWER
+      role-mapping:
+        automation-admins: ADMIN
+        automation-operators: OPERATOR
+        automation-viewers: VIEWER</pre>
+
+  <h3>7.3 Corporate operating model</h3>
+  <table>
+    <thead>
+      <tr><th>Concern</th><th>Practice</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Browser users</td><td>Prefer SSO; map IdP groups to VIEWER / OPERATOR / ADMIN</td></tr>
+      <tr><td>Agents &amp; CI</td><td>Use local operator accounts with vault-managed secrets (Basic auth)</td></tr>
+      <tr><td>Break-glass</td><td>Retain a strong local admin; store offline; audit use</td></tr>
+      <tr><td>TLS</td><td>Terminate HTTPS at ingress/load balancer; redirect URI must match public URL</td></tr>
+      <tr><td>Secrets</td><td>OIDC client secret, DB password, agent password in secret store</td></tr>
+      <tr><td>Network</td><td>App nodes must reach IdP issuer; users must reach app; agents must reach API</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <strong>Enterprise gap awareness</strong>
+    Agents do not currently authenticate via Okta service accounts / client credentials.
+    Plan local operator credentials for workers until a dedicated machine-auth flow is added.
+    Session affinity is usually unnecessary for UI if a single session store is used per node;
+    for multi-node UI with sticky sessions, configure the load balancer if in-memory sessions are retained.
+  </div>
+
+  <!-- ========== 8 ========== -->
+  <h2><span class="n">8</span> Scaling &amp; high availability concepts</h2>
+  <p class="lead">
+    High availability for this platform is achieved by making the control plane horizontally scalable
+    while keeping a single logical scheduler owner, a durable shared database, and independently scalable agents.
+  </p>
+
+  <h3>8.1 Design principles</h3>
+  <table>
+    <thead>
+      <tr><th>Tier</th><th>HA approach</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Application (server)</td>
+        <td>Run N stateless (or near-stateless) replicas behind a load balancer / Service / Ingress</td>
+      </tr>
+      <tr>
+        <td>Scheduler leadership</td>
+        <td>Database lease (<code>SchedulerLock</code> / <code>PRIMARY_SCHEDULER</code>); only the lease owner fires schedules</td>
+      </tr>
+      <tr>
+        <td>Data</td>
+        <td>Shared PostgreSQL; vendor HA (primary + standby, managed service multi-AZ)</td>
+      </tr>
+      <tr>
+        <td>Agents</td>
+        <td>Scale out workers; each claims work cooperatively; capacity limits prevent overload</td>
+      </tr>
+      <tr>
+        <td>Artifacts</td>
+        <td>GIT_RELEASE cache is per host; each agent/server may download independently unless shared volume is mounted</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>8.2 Scheduler lease (why multi-node does not double-fire)</h3>
+  <p>
+    Each application node has a unique <code>nodeId</code>. On each scheduler tick, a node attempts to acquire
+    (or renew) the <code>PRIMARY_SCHEDULER</code> lock in the database with a lease expiry
+    (default 15 seconds). If another node holds a non-expired lease, the current node skips schedule firing.
+    If the owner dies, the lease expires and another node takes over—providing failover without split-brain schedule storms.
+  </p>
+
+  <h3>8.3 Scaling levers</h3>
+  <table>
+    <thead>
+      <tr><th>Goal</th><th>Scale what</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>More UI/API throughput</td>
+        <td>Server replicas</td>
+        <td>Compose <code>app1</code>+<code>app2</code>; Helm <code>replicaCount</code></td>
+      </tr>
+      <tr>
+        <td>More concurrent job execution</td>
+        <td>Agent count and/or capacity</td>
+        <td>Also respect per-job <code>maxConcurrent</code></td>
+      </tr>
+      <tr>
+        <td>Faster claim latency</td>
+        <td>Lower agent poll interval (with care)</td>
+        <td>Balance API load vs responsiveness</td>
+      </tr>
+      <tr>
+        <td>Database performance</td>
+        <td>Managed Postgres size / IOPS</td>
+        <td>Index-heavy tables: executions, audit</td>
+      </tr>
+      <tr>
+        <td>Long history growth</td>
+        <td>Retention policy (ops process)</td>
+        <td>UI paging helps; archive strategy is an enterprise add-on</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>8.4 Failure modes &amp; expected behavior</h3>
+  <table>
+    <thead>
+      <tr><th>Failure</th><th>Expected behavior</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>One app node dies</td><td>LB routes to remaining nodes; scheduler lease moves after expiry</td></tr>
+      <tr><td>All app nodes down</td><td>No new UI/API; agents cannot claim; queued work waits in DB</td></tr>
+      <tr><td>Postgres unavailable</td><td>Control plane unhealthy; no durable enqueue/claim</td></tr>
+      <tr><td>One agent dies</td><td>Other agents continue; in-flight work may fail/timeout; re-run as needed</td></tr>
+      <tr><td>Agent loses network briefly</td><td>Heartbeat stale → OFFLINE; returns ONLINE on reconnect/register</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.5 Capacity planning sketch</h3>
+  <ul>
+    <li><strong>Control plane:</strong> CPU/memory dominated by concurrent API, UI, and (if local mode) execution. Start with 2 replicas × 0.5–1 GiB.</li>
+    <li><strong>Agents:</strong> Size for the heaviest job type (CPU, disk for artifact cache, outbound network to Git/APIs).</li>
+    <li><strong>Database:</strong> Execution history grows with every run; plan storage and optional archival for multi-year retention.</li>
+    <li><strong>Per-job maxConcurrent</strong> and <strong>agent capacity</strong> are the primary back-pressure controls today.</li>
+  </ul>
+
+  <div class="callout ok">
+    <strong>HA minimum for production</strong>
+    At least two server replicas, managed multi-AZ PostgreSQL, two or more agents, HTTPS ingress,
+    secret-managed credentials, and execution mode <code>agent</code>.
+  </div>
+
+  <!-- ========== 9 ========== -->
+  <div class="page-break"></div>
+  <h2><span class="n">9</span> Operations, observability &amp; runbooks</h2>
+
+  <h3>9.1 Health endpoints</h3>
+  <ul>
+    <li><code>GET /actuator/health</code> — overall status (liveness/readiness groups enabled)</li>
+    <li>Authorized detail may include database product name (H2 vs PostgreSQL)</li>
+    <li>Metrics/Prometheus exposure is available via Actuator configuration</li>
+  </ul>
+
+  <h3>9.2 Day-2 operations checklist</h3>
+  <ol>
+    <li>Verify agents ONLINE and heartbeats current.</li>
+    <li>Confirm scheduler node ID on dashboard / lease behavior under multi-node.</li>
+    <li>Review failed executions; use workflow restart from failed step when appropriate.</li>
+    <li>Rotate local operator/admin passwords on a schedule; store in vault.</li>
+    <li>Monitor Postgres disk, connection count, and slow queries on executions tables.</li>
+    <li>Keep artifact caches from filling agent disks (cache path housekeeping).</li>
+    <li>Backup Postgres with vendor tools; test restore.</li>
+  </ol>
+
+  <h3>9.3 Common operational procedures</h3>
+  <table>
+    <thead>
+      <tr><th>Task</th><th>How</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Deploy new version (Compose)</td><td><code>./bin/docker-compose up --build -d</code></td></tr>
+      <tr><td>Deploy new version (Helm)</td><td>Push images; <code>helm upgrade</code> with new tag</td></tr>
+      <tr><td>Drain an agent</td><td>Stop agent process/pod; optionally Remove registration after idle</td></tr>
+      <tr><td>Force-remove busy agent</td><td>UI Force or <code>DELETE /api/v1/agents/{name}?force=true</code></td></tr>
+      <tr><td>Inspect DB product</td><td>Actuator health details when authenticated</td></tr>
+      <tr><td>Wipe lab data (Compose)</td><td><code>docker compose down -v</code> (destructive)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.4 Logging</h3>
+  <p>
+    Application logs use standard Spring Boot logging (package <code>com.enterprise.automation</code> at INFO by default).
+    In Kubernetes, ship container stdout to your central log stack. Execution-specific output is also stored on
+    <code>JobExecution.logOutput</code> / error fields for operator visibility in the UI.
+  </p>
+
+  <!-- ========== 10 ========== -->
+  <h2><span class="n">10</span> Roadmap &amp; non-goals</h2>
+  <h3>10.1 Delivered foundations</h3>
+  <ul>
+    <li>Local users + RBAC + OIDC SSO + admin user management</li>
+    <li>Workflow conditions and restart from failed step</li>
+    <li>Out-of-process agent module</li>
+    <li>Docker Compose multi-node + agents</li>
+    <li>Helm chart for Kubernetes/AKS</li>
+    <li>Search/filter/paging on primary lists</li>
+    <li>GIT_RELEASE job type</li>
+  </ul>
+  <h3>10.2 Explicit non-goals (current product direction)</h3>
+  <ul>
+    <li>Full Automic UC4 object transport / XML import</li>
+    <li>Mainframe or SAP certified adapters</li>
+    <li>Visual drag-and-drop workflow designer</li>
+    <li>Pixel-perfect clone of legacy proprietary UIs</li>
+  </ul>
+  <h3>10.3 Likely enterprise enhancements</h3>
+  <ul>
+    <li>Named resource queues / global concurrency tokens across job types</li>
+    <li>Notification channels (email, chat, webhooks)</li>
+    <li>Machine authentication for agents (beyond Basic local users)</li>
+    <li>Long-term execution archive and SIEM audit export</li>
+    <li>Stricter schema migrations (Flyway) and hardened defaults</li>
+  </ul>
+
+  <!-- ========== 11 ========== -->
+  <h2><span class="n">11</span> Appendix — API &amp; quick commands</h2>
+
+  <h3>11.1 Default lab credentials</h3>
+  <table>
+    <thead>
+      <tr><th>User</th><th>Password</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>admin</code></td><td><code>ADMIN_PASSWORD</code></td><td>ADMIN</td></tr>
+      <tr><td><code>operator</code></td><td><code>OPERATOR_PASSWORD</code></td><td>OPERATOR</td></tr>
+      <tr><td><code>viewer</code></td><td><code>VIEWER_PASSWORD</code></td><td>VIEWER</td></tr>
+    </tbody>
+  </table>
+
+  <h3>11.2 Representative REST calls</h3>
+  <pre># Paged jobs with search/filter
+curl -u admin:$ADMIN_PASSWORD \
+  'http://localhost:8080/api/v1/jobs?page=0&amp;size=20&amp;q=extract&amp;type=NOOP'
+
+# Execution history
+curl -u admin:$ADMIN_PASSWORD \
+  'http://localhost:8080/api/v1/executions/jobs?status=FAILED&amp;page=0&amp;size=20'
+
+# Run workflow
+curl -u operator:$OPERATOR_PASSWORD -X POST \
+  http://localhost:8080/api/v1/workflows/1/run
+
+# Restart workflow from step 2
+curl -u operator:$OPERATOR_PASSWORD -X POST \
+  http://localhost:8080/api/v1/workflows/executions/1/restart \
+  -H 'Content-Type: application/json' \
+  -d '{"fromStepOrder":2}'
+
+# List / remove agents
+curl -u admin:$ADMIN_PASSWORD http://localhost:8080/api/v1/agents
+curl -u admin:$ADMIN_PASSWORD -X DELETE \
+  'http://localhost:8080/api/v1/agents/my-agent?force=false'
+
+# Agent claim (used by agent JAR)
+curl -u operator:$OPERATOR_PASSWORD -X POST \
+  http://localhost:8080/api/v1/agent/agent-1/claim</pre>
+
+  <h3>11.3 Page response shape (list APIs)</h3>
+  <pre>{
+  "content": [ ... ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 42,
+  "totalPages": 3,
+  "first": true,
+  "last": false
+}</pre>
+
+  <h3>11.4 Related documentation in the repository</h3>
+  <table>
+    <thead>
+      <tr><th>Document</th><th>Focus</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>README.md</code></td><td>Quick start, Compose, Helm, samples</td></tr>
+      <tr><td><code>docs/CAPABILITIES.md</code></td><td>Capability matrix and roadmap</td></tr>
+      <tr><td><code>docs/SECURITY.md</code></td><td>Modes, roles, OIDC env vars</td></tr>
+      <tr><td><code>docs/GIT_RELEASE_JOBS.md</code></td><td>Release binary job payload details</td></tr>
+      <tr><td><code>docs/operations-enablement-guide.pdf</code></td><td>Earlier ops enablement notes</td></tr>
+      <tr><td><code>server/.../application-oidc-example.yml</code></td><td>OIDC example profile</td></tr>
+    </tbody>
+  </table>
+
+  <footer class="doc">
+    <div>
+      Enterprise Automation Platform — Architecture, Capabilities &amp; Operations Guide · v0.1
+    </div>
+    <div>
+      Generated for internal architecture and operations planning. Adjust secrets and hostnames for each environment.
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="${(canChange ? 'Edit schedule: ' : 'Schedule: ') + schedule.name}">Schedule</h2>
+      <p class="subtitle"
+         th:text="${canChange ? 'Update cron expression, target job/workflow, and enabled flag.' : 'Read only.'}">Read only.</p>
+    </div>
+    <a class="btn secondary" th:href="@{/schedules}">Back</a>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Schedule settings</h3></div>
+    <div class="panel-body">
+      <form th:action="@{/schedules/{id}(id=${schedule.id})}" method="post">
+        <fieldset class="form-grid" th:disabled="${canChange != true}"
+                  style="border:0;padding:0;margin:0;min-inline-size:0">
+        <div class="full">
+          <label>Name</label>
+          <input name="name" required th:value="${schedule.name}"/>
+        </div>
+        <div class="full cron-field">
+          <label>Cron (sec min hour day month weekday)</label>
+          <input name="cronExpression" id="edit-cron" required class="mono"
+                 th:value="${schedule.cronExpression}"
+                 data-cron-input data-cron-desc-for="edit-cron-desc"
+                 autocomplete="off" spellcheck="false"/>
+          <div id="edit-cron-desc" class="cron-desc" data-cron-desc role="status" aria-live="polite"></div>
+        </div>
+        <div>
+          <label>Job ID (optional)</label>
+          <input name="jobId" type="number"
+                 th:value="${schedule.job != null ? schedule.job.id : ''}"/>
+        </div>
+        <div>
+          <label>Workflow ID (optional)</label>
+          <input name="workflowId" type="number"
+                 th:value="${schedule.workflow != null ? schedule.workflow.id : ''}"/>
+        </div>
+        <div class="full">
+          <p class="empty">
+            Jobs: <span th:each="j : ${jobs}" th:text="${j.id}+'='+${j.name}+' '">1=a</span><br/>
+            Workflows: <span th:each="w : ${workflows}" th:text="${w.id}+'='+${w.name}+' '">1=w</span>
+          </p>
+        </div>
+        <div class="full">
+          <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+            <input type="checkbox" name="enabled" value="true" th:checked="${schedule.enabled}"/>
+            Enabled
+          </label>
+        </div>
+        <div class="full" style="display:flex;gap:0.5rem">
+          <button th:if="${canChange}" class="btn" type="submit">Save changes</button>
+          <a class="btn secondary" th:href="@{/schedules}">Back</a>
+        </div>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+</section>
+</html>

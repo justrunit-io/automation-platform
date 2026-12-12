@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Synology Container Manager — CLI Deploy Guide</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --surface: #f8fafc;
+      --accent: #1d4ed8;
+      --ok: #166534;
+      --warn: #9a3412;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page {
+      size: A4;
+      margin: 14mm 12mm 16mm 12mm;
+      @bottom-center {
+        content: "Synology CLI deploy · Enterprise Automation Platform · Page " counter(page);
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    body {
+      font-family: "Segoe UI", Calibri, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 9.5pt;
+      line-height: 1.45;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm 10mm 16mm;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    header {
+      border-bottom: 4px solid var(--ink);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 8pt; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    h1 { font-size: 16pt; line-height: 1.2; margin-bottom: 8px; }
+    .lead { color: var(--muted); font-size: 10pt; max-width: 48em; margin-bottom: 8px; }
+    .meta {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      font-size: 8pt; color: var(--muted);
+    }
+    .meta div {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 8px 10px;
+    }
+    .meta strong { display: block; color: var(--ink); font-size: 8.5pt; margin-bottom: 2px; }
+    h2 {
+      font-size: 12pt; margin: 16px 0 8px; padding-bottom: 4px;
+      border-bottom: 2px solid var(--ink); page-break-after: avoid;
+    }
+    h2 .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.4em; height: 1.4em; background: var(--ink); color: #fff;
+      border-radius: 3px; font-size: 9pt; margin-right: 6px; font-weight: 700;
+    }
+    h3 { font-size: 10.5pt; margin: 12px 0 6px; page-break-after: avoid; }
+    p { margin-bottom: 7px; }
+    ul, ol { margin: 0 0 8px 1.25em; }
+    li { margin-bottom: 3px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 8.2pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--line); padding: 5px 7px;
+      text-align: left; vertical-align: top;
+    }
+    th {
+      background: var(--surface); font-size: 7.2pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: var(--muted); font-weight: 700;
+    }
+    .callout {
+      border-left: 3px solid var(--accent); background: #eff6ff;
+      padding: 8px 11px; margin: 10px 0; font-size: 8.5pt; page-break-inside: avoid;
+    }
+    .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+    .callout.warn { border-left-color: var(--warn); background: #fff7ed; }
+    .callout strong { display: block; margin-bottom: 3px; }
+    code, .mono {
+      font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+      font-size: 7.8pt;
+    }
+    pre {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 6px; padding: 9px 11px; font-size: 7.4pt;
+      margin-bottom: 10px; page-break-inside: avoid;
+      font-family: Consolas, ui-monospace, monospace; line-height: 1.35;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    footer {
+      margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 8pt; color: var(--muted);
+    }
+    @media print {
+      body { padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Deploy · Synology</div>
+  <h1>Command-line deploy to Synology Container Manager</h1>
+  <p class="lead">
+    Synology Container Manager runs on Docker. With SSH enabled you can build and run the
+    Enterprise Automation Platform stack entirely from the CLI—no DSM project wizard required
+    (the UI will still show containers after a refresh).
+  </p>
+  <div class="meta">
+    <div>
+      <strong>Project path on NAS</strong>
+      <span class="mono">/volume1/docker/automation-platform/deploy/synology</span>
+    </div>
+    <div>
+      <strong>Stack</strong>
+      Postgres + app (UI/API) + two agents · execution mode <span class="mono">agent</span>
+    </div>
+  </div>
+</header>
+
+<div class="callout ok">
+  <strong>Bottom line</strong>
+  <span class="mono">ssh admin@NAS_IP</span> →
+  <span class="mono">cd …/deploy/synology</span> →
+  <span class="mono">docker compose up -d --build</span> →
+  open <span class="mono">http://NAS_IP:8080</span>
+</div>
+
+<h2><span class="n">1</span>Prerequisites on the NAS</h2>
+<ol>
+  <li><strong>Control Panel → Terminal &amp; SNMP</strong> → enable <strong>SSH</strong>.</li>
+  <li>Use a user in the <strong>administrators</strong> group (or with Docker rights).</li>
+  <li>Full git repository on a share, for example:
+    <pre>/volume1/docker/automation-platform/
+  pom.xml  server/  agent/  …
+  deploy/synology/
+    docker-compose.yml
+    .env.example
+    README.md</pre>
+  </li>
+  <li>Create config:
+    <pre>cd /volume1/docker/automation-platform/deploy/synology
+cp -n .env.example .env
+# Edit .env — set strong passwords (POSTGRES_PASSWORD, ADMIN_PASSWORD, OPERATOR_PASSWORD)
+# Keep AGENT_PASSWORD aligned with OPERATOR_PASSWORD</pre>
+  </li>
+</ol>
+
+<div class="callout warn">
+  <strong>Build context</strong>
+  Compose builds with <span class="mono">context: ../..</span> (repo root). The project
+  <em>must</em> live at <span class="mono">…/deploy/synology</span> under the full repo, not as a
+  stand-alone copy of only this folder.
+</div>
+
+<h2><span class="n">2</span>Deploy on the NAS (SSH)</h2>
+<pre># From your PC
+ssh admin@NAS_IP
+
+# On the NAS
+cd /volume1/docker/automation-platform/deploy/synology
+
+# Confirm Docker works
+docker version
+# If "permission denied":
+#   sudo docker version
+
+# Build images and start stack
+docker compose up -d --build
+
+# Status and logs
+docker compose ps
+docker compose logs -f app</pre>
+
+<p>Open the UI: <span class="mono">http://&lt;NAS-IP&gt;:8080</span></p>
+<table>
+  <thead><tr><th>User</th><th>Password</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">admin</span></td><td>from <span class="mono">ADMIN_PASSWORD</span> in <span class="mono">.env</span></td></tr>
+    <tr><td><span class="mono">operator</span></td><td>from <span class="mono">OPERATOR_PASSWORD</span></td></tr>
+    <tr><td><span class="mono">viewer</span></td><td>from <span class="mono">VIEWER_PASSWORD</span></td></tr>
+  </tbody>
+</table>
+<p>Agents should appear as <span class="mono">agent-synology-1</span> and <span class="mono">agent-synology-2</span>.</p>
+
+<h2><span class="n">3</span>Day-2 CLI commands</h2>
+<pre>cd /volume1/docker/automation-platform/deploy/synology
+
+docker compose ps
+docker compose logs -f app
+docker compose logs -f agent1
+docker compose restart app
+docker compose pull db              # update Postgres image when desired
+docker compose up -d --build        # rebuild after code change
+docker compose down                 # stop (keeps named volumes / DB data)
+docker compose down -v              # stop and wipe volumes (destructive)</pre>
+
+<h2><span class="n">4</span>Deploy from your PC (remote one-shot)</h2>
+<pre># Run compose on the NAS over SSH
+ssh admin@NAS_IP 'cd /volume1/docker/automation-platform/deploy/synology && docker compose up -d --build'</pre>
+
+<p>Copy sources then deploy:</p>
+<pre>rsync -avz --exclude target --exclude .git \
+  /path/to/automation-platform/ \
+  admin@NAS_IP:/volume1/docker/automation-platform/
+
+ssh admin@NAS_IP 'cd /volume1/docker/automation-platform/deploy/synology && \
+  cp -n .env.example .env && \
+  docker compose up -d --build'</pre>
+
+<div class="callout warn">
+  <strong>Do not overwrite a production <span class="mono">.env</span></strong>
+  After the first deploy, edit passwords only on the NAS. Avoid blindly re-copying
+  <span class="mono">.env.example</span> over an existing <span class="mono">.env</span>.
+</div>
+
+<h2><span class="n">5</span>Synology-specific notes</h2>
+<table>
+  <thead><tr><th>Topic</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>CLI vs UI</td>
+      <td>Same Docker engine. CLI-started stacks usually appear under Container Manager after refresh.</td>
+    </tr>
+    <tr>
+      <td><span class="mono">docker</span> vs <span class="mono">sudo docker</span></td>
+      <td>Some DSM setups only allow the daemon for root/admin via sudo.</td>
+    </tr>
+    <tr>
+      <td>Compose binary</td>
+      <td>Prefer <span class="mono">docker compose</span> (v2 plugin). Older installs may have <span class="mono">docker-compose</span> (hyphen).</td>
+    </tr>
+    <tr>
+      <td>First build</td>
+      <td>Maven image builds are heavy. Prefer more free RAM, or build on a PC and <span class="mono">docker load</span> on the NAS.</td>
+    </tr>
+    <tr>
+      <td>Path</td>
+      <td>Keep project at <span class="mono">…/deploy/synology</span> so build context <span class="mono">../..</span> resolves to the repo root.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>If Docker is not on PATH over SSH</h3>
+<pre>which docker
+sudo /usr/local/bin/docker compose version
+# Use an admin account with sudo if you see permission errors</pre>
+
+<h2><span class="n">6</span>Optional: build images on a PC</h2>
+<pre># On a PC with Docker, from the repo root:
+docker build -f server/Dockerfile -t automation-server:0.1.0 .
+docker build -f agent/Dockerfile -t automation-agent:0.1.0 .
+docker save automation-server:0.1.0 automation-agent:0.1.0 | gzip &gt; automation-images.tar.gz
+
+# Copy to NAS, then:
+gunzip -c automation-images.tar.gz | docker load
+cd /volume1/docker/automation-platform/deploy/synology
+docker compose up -d
+# Compose uses image tags automation-server:0.1.0 / automation-agent:0.1.0</pre>
+
+<h2><span class="n">7</span>Ports and health</h2>
+<table>
+  <thead><tr><th>Port</th><th>Service</th></tr></thead>
+  <tbody>
+    <tr><td><strong>8080</strong> (default <span class="mono">APP_PORT</span>)</td><td>Web UI + REST API</td></tr>
+    <tr><td>5432</td><td>Postgres only if you uncomment ports in compose (not recommended on LAN)</td></tr>
+  </tbody>
+</table>
+<pre>curl -s http://127.0.0.1:8080/actuator/health/liveness</pre>
+
+<h2><span class="n">8</span>Troubleshooting</h2>
+<table>
+  <thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+  <tbody>
+    <tr><td>Build context / Dockerfile not found</td><td>Repo layout; project path must be <span class="mono">deploy/synology</span> under full clone</td></tr>
+    <tr><td>Build killed / OOM</td><td>Free RAM; build on PC and <span class="mono">docker load</span></td></tr>
+    <tr><td>App unhealthy</td><td><span class="mono">docker compose logs app</span>; allow start_period on first boot</td></tr>
+    <tr><td>Agents offline</td><td>Operator password = agent password; server URL <span class="mono">http://app:8080</span></td></tr>
+    <tr><td>UI not reachable from PC</td><td>Use NAS IP (not localhost); firewall / router; confirm <span class="mono">APP_PORT</span></td></tr>
+    <tr><td>Permission denied on docker.sock</td><td><span class="mono">sudo docker …</span> or admin Docker rights</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Related files</strong>
+  UI-oriented guide: <span class="mono">deploy/synology/README.md</span> ·
+  Compose: <span class="mono">deploy/synology/docker-compose.yml</span> ·
+  Env template: <span class="mono">deploy/synology/.env.example</span>
+</div>
+
+<footer>
+  Enterprise Automation Platform — Synology CLI deploy guide · Container Manager = Docker ·
+  Prefer SSH + docker compose for automation and headless updates.
+</footer>
+
+</body>
+</html>

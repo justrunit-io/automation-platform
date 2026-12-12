@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Agents</h2>
+      <p class="subtitle">Each host registers under its own name. Agent pools decide which of those hosts can run a workspace's jobs. Click a load number to see the jobs running on that host.</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><h3>Registered agents</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead>
+          <tr><th>Name</th><th>Host</th><th>Pools</th><th>Status</th><th>Load</th><th>Heartbeat</th><th></th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="a : ${agents}">
+            <td th:text="${a.name}">agent</td>
+            <td th:text="${a.hostname}">host</td>
+            <td th:text="${agentPools.containsKey(a.name) ? #strings.listJoin(agentPools.get(a.name), ', ') : '—'}">—</td>
+            <td>
+              <span class="tag"
+                    th:classappend="${a.status.name() == 'ONLINE'} ? ' success' : ' muted'"
+                    th:text="${a.status}">ONLINE</span>
+            </td>
+            <td>
+              <a th:href="@{/agents/{id}(id=${a.id})}"
+                 th:text="${a.runningJobs} + ' / ' + ${a.capacity}"
+                 title="Jobs running on this agent">0 / 5</a>
+            </td>
+            <td th:text="${a.lastHeartbeat}">-</td>
+            <td style="white-space:nowrap">
+              <th:block th:if="${canChange}">
+              <form th:action="@{/agents/{id}/delete(id=${a.id})}" method="post" style="display:inline">
+                <button class="btn sm danger" type="submit"
+                        th:data-name="${a.name}"
+                        onclick="return confirm('Remove agent ' + this.getAttribute('data-name') + '? Historical runs keep their history.');">
+                  Remove
+                </button>
+              </form>
+              <form th:if="${a.runningJobs gt 0}"
+                    th:action="@{/agents/{id}/delete(id=${a.id})}" method="post" style="display:inline">
+                <input type="hidden" name="force" value="true"/>
+                <button class="btn sm secondary" type="submit"
+                        th:data-name="${a.name}"
+                        onclick="return confirm('FORCE remove agent ' + this.getAttribute('data-name') + '? Active work references will be cleared.');"
+                        title="Remove even if busy">
+                  Force
+                </button>
+              </form>
+              </th:block>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(agents)}">
+            <td colspan="7" class="empty">No agents registered.</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" th:if="${canChange}">
+      <div class="panel-header"><h3>Register agent</h3></div>
+      <div class="panel-body">
+        <form th:action="@{/agents/register}" method="post" class="form-grid">
+          <div>
+            <label>Name</label>
+            <input name="name" required placeholder="agent-batch-01"/>
+          </div>
+          <div>
+            <label>Hostname</label>
+            <input name="hostname" value="localhost"/>
+          </div>
+          <div>
+            <label>Capacity</label>
+            <input type="number" name="capacity" value="5" min="1" max="100"/>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Register</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

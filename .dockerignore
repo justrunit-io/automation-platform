@@ -1,0 +1,12 @@
+.git
+**/.git
+**/target
+website
+docs
+**/*.mp4
+**/*.webm
+**/*.pdf
+deploy/internet-demo/runtime
+**/.env
+**/.env.*
+!deploy/internet-demo/.env.example

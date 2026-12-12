@@ -1,0 +1,22 @@
+demo.justrunit.io {
+	encode gzip
+	# Drop Basic so a local account password cannot be used from the internet.
+	# Leave Bearer so a remote agent can present an IdP access token.
+	# Agents on the Docker network still call app1 directly and send Basic.
+	@basic header_regexp Authorization ^[Bb]asic[[:space:]]
+	handle @basic {
+		request_header -Authorization
+		reverse_proxy app1:8080
+	}
+	handle {
+		reverse_proxy app1:8080
+	}
+}
+
+auth.demo.justrunit.io {
+	encode gzip
+	# Login and token endpoints stay public. The admin console and master realm do not.
+	@blocked path /admin /admin/* /realms/master /realms/master/* /metrics /metrics/*
+	respond @blocked 404
+	reverse_proxy keycloak:8080
+}

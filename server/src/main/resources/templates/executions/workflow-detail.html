@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2 th:text="'Workflow execution #' + ${workflowExecution.id}">WF</h2>
+      <p class="subtitle" th:text="${workflowExecution.workflow.name}">name</p>
+    </div>
+    <a class="btn secondary" th:href="@{/executions}">Back</a>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Status</h3></div>
+    <div class="panel-body">
+      <table>
+        <tr><th>Status</th>
+          <td>
+            <span class="tag"
+                  th:classappend="${workflowExecution.status.name() == 'SUCCESS'} ? ' success' : (${workflowExecution.status.name() == 'FAILED'} ? ' danger' : ' warning')"
+                  th:text="${workflowExecution.status}">S</span>
+          </td>
+        </tr>
+        <tr><th>Trigger</th><td th:text="${workflowExecution.triggerSource}">UI</td></tr>
+        <tr><th>Started</th><td th:text="${workflowExecution.startedAt}">t</td></tr>
+        <tr><th>Finished</th><td th:text="${workflowExecution.finishedAt}">t</td></tr>
+        <tr><th>Message</th><td th:text="${workflowExecution.message}">m</td></tr>
+      </table>
+
+      <div th:if="${workflowExecution.status.name() == 'ORPHANED'}"
+           style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);border-color:var(--warning)">
+        <h3 style="font-size:0.95rem;margin:0 0 0.5rem">Orphaned steps</h3>
+        <p class="empty">
+          One or more steps lost their agent mid-run. Open a step execution to
+          <strong>Cancel</strong> or <strong>Requeue</strong> that step, or use
+          <strong>Restart from step</strong> below for a full path restart.
+        </p>
+      </div>
+
+      <div th:if="${canChange and (workflowExecution.status.name() == 'FAILED' or workflowExecution.status.name() == 'CANCELLED' or workflowExecution.status.name() == 'ORPHANED')}"
+           style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+        <h3 style="font-size:0.95rem;margin:0 0 0.5rem">Restart from step</h3>
+        <form th:action="@{/executions/workflows/{id}/restart(id=${workflowExecution.id})}" method="post"
+              class="form-grid" style="grid-template-columns: 1fr auto; align-items:end">
+          <div>
+            <label>From step order</label>
+            <input type="number" name="fromStepOrder" min="1" value="1" required/>
+          </div>
+          <div>
+            <button class="btn" type="submit">Restart</button>
+          </div>
+        </form>
+        <p class="empty">Keeps earlier successful steps; re-queues work from the chosen step onward.
+          Orphaned/stuck steps at or after that order are cancelled for history.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h3>Step executions</h3></div>
+    <div class="panel-body">
+      <table>
+        <thead>
+        <tr><th>Step</th><th>Job</th><th>Status</th><th>Attempt</th><th>Log / error</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${stepExecutions}">
+          <td th:text="${s.workflowStepOrder}">1</td>
+          <td th:text="${s.job.name}">job</td>
+          <td>
+            <span class="tag"
+                  th:classappend="${s.status.name() == 'SUCCESS'} ? ' success' : (${s.status.name() == 'FAILED' or s.status.name() == 'CANCELLED'} ? ' danger' : (${s.status.name() == 'ORPHANED'} ? ' warning' : ' info'))"
+                  th:text="${s.status}">S</span>
+          </td>
+          <td th:text="${s.attempt}">1</td>
+          <td class="mono" style="max-width:320px;font-size:0.75rem"
+              th:text="${s.errorMessage != null ? s.errorMessage : s.logOutput}">log</td>
+          <td style="white-space:nowrap">
+            <a class="btn sm secondary" th:href="@{/executions/jobs/{id}(id=${s.id})}">Open</a>
+            <form th:if="${canChange and s.status.name() == 'ORPHANED'}"
+                  th:action="@{/executions/jobs/{id}/cancel(id=${s.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Cancel this orphaned step?');">
+              <button class="btn sm danger" type="submit">Cancel</button>
+            </form>
+            <form th:if="${canChange and s.status.name() == 'ORPHANED'}"
+                  th:action="@{/executions/jobs/{id}/requeue(id=${s.id})}" method="post"
+                  style="display:inline"
+                  onsubmit="return confirm('Requeue this orphaned step? COMMAND may double-run if still active on the agent host.');">
+              <button class="btn sm warning" type="submit">Requeue</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</html>

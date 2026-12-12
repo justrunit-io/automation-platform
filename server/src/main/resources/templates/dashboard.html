@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Operations Dashboard</h2>
+      <p class="subtitle">Jobs, workflows, agents, and execution health at a glance.</p>
+    </div>
+    <div class="badge-node" th:text="'scheduler node · ' + ${nodeId}">node</div>
+  </div>
+
+  <div class="grid-stats">
+    <div class="stat-card info">
+      <div class="label">Jobs</div>
+      <div class="value" th:text="${jobCount}">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Workflows</div>
+      <div class="value" th:text="${workflowCount}">0</div>
+    </div>
+    <div class="stat-card warning">
+      <div class="label">Queued / Running</div>
+      <div class="value" th:text="${queued} + ' / ' + ${running}">0 / 0</div>
+    </div>
+    <div class="stat-card success">
+      <div class="label">Agents online</div>
+      <div class="value" th:text="${onlineAgents} + ' / ' + ${agentCount}">0 / 0</div>
+    </div>
+  </div>
+
+  <div class="grid-stats" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="stat-card success">
+      <div class="label">Successful executions</div>
+      <div class="value" th:text="${success}">0</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="label">Failed executions</div>
+      <div class="value" th:text="${failed}">0</div>
+    </div>
+    <div class="stat-card warning">
+      <div class="label">Orphaned (need action)</div>
+      <div class="value">
+        <a th:href="@{/executions(status=ORPHANED)}"
+           style="color:inherit;text-decoration:none"
+           th:text="${orphaned}">0</a>
+      </div>
+    </div>
+  </div>
+
+  <div th:if="${orphaned != null and orphaned > 0}" class="panel" style="border-color:var(--warning);margin-bottom:1rem">
+    <div class="panel-body" style="font-size:0.9rem">
+      <strong th:text="${orphaned}">0</strong> execution(s) are
+      <a th:href="@{/executions(status=ORPHANED)}">ORPHANED</a>
+      — agent lost mid-run. Review and Cancel or Requeue.
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Recent job executions</h3>
+        <a class="btn sm secondary" th:href="@{/executions}">View all</a>
+      </div>
+      <div class="panel-body">
+        <table>
+          <thead>
+          <tr><th>ID</th><th>Job</th><th>Status</th><th>Started</th><th>Trigger</th><th></th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="e : ${recentExecutions}">
+            <td><a th:href="@{/executions/jobs/{id}(id=${e.id})}" th:text="${e.id}">1</a></td>
+            <td th:text="${e.job.name}">job</td>
+            <td>
+              <span class="tag"
+                    th:classappend="${e.status.name() == 'SUCCESS'} ? ' success' : (${e.status.name() == 'FAILED'} ? ' danger' : (${e.status.name() == 'ORPHANED' or e.status.name() == 'RUNNING'} ? ' warning' : ' info'))"
+                    th:text="${e.status}">QUEUED</span>
+            </td>
+            <td th:text="${e.startedAt != null ? e.startedAt : '—'}">t</td>
+            <td th:text="${e.triggerSource}">UI</td>
+            <td th:if="${e.status.name() == 'FAILED'}">
+              <a class="btn sm danger" th:href="@{/executions/jobs/{id}(id=${e.id})}">Why failed</a>
+            </td>
+            <td th:if="${e.status.name() == 'ORPHANED'}">
+              <a class="btn sm warning" th:href="@{/executions/jobs/{id}(id=${e.id})}">Orphaned</a>
+            </td>
+            <td th:if="${e.status.name() != 'FAILED' and e.status.name() != 'ORPHANED'}">
+              <a class="btn sm secondary" th:href="@{/executions/jobs/{id}(id=${e.id})}">Details</a>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(recentExecutions)}">
+            <td colspan="6" class="empty">No executions yet. Run a job or wait for a schedule.</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Audit trail</h3>
+        <a class="btn sm secondary" th:href="@{/audit}">View all</a>
+      </div>
+      <div class="panel-body">
+        <table>
+          <thead><tr><th>When</th><th>Action</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr th:each="a : ${audit}">
+            <td th:text="${#temporals.format(a.createdAt, 'HH:mm:ss')}">00:00</td>
+            <td th:text="${a.action}">CREATE</td>
+            <td th:text="${a.detail}">detail</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

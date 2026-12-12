@@ -1,0 +1,181 @@
+{
+  "realm": "justrunit",
+  "enabled": true,
+  "displayName": "Just Run It Demo",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+  "verifyEmail": false,
+  "loginTheme": "keycloak",
+  "internationalizationEnabled": false,
+  "passwordPolicy": "",
+  "roles": {
+    "realm": [
+      { "name": "default-roles-justrunit", "composite": false, "clientRole": false }
+    ]
+  },
+  "groups": [
+    {
+      "name": "automation-admins",
+      "path": "/automation-admins"
+    },
+    {
+      "name": "automation-operators",
+      "path": "/automation-operators"
+    },
+    {
+      "name": "automation-viewers",
+      "path": "/automation-viewers"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "justrunit-demo",
+      "name": "Just Run It Demo",
+      "description": "OIDC client for Just Run It control plane demos",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "__JRI_OIDC_CLIENT_SECRET__",
+      "clientAuthenticatorType": "client-secret",
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "attributes": {
+        "post.logout.redirect.uris": "+",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email",
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "preferred_username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "sso-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Admin",
+      "email": "sso-admin@demo.justrunit.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__SSO_ADMIN_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/automation-admins"
+      ]
+    },
+    {
+      "username": "sso-ops-finance",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Fran",
+      "lastName": "Finance",
+      "email": "sso-ops-finance@demo.justrunit.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__SSO_OPERATOR_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/automation-operators"
+      ]
+    },
+    {
+      "username": "sso-ops-platform",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Pat",
+      "lastName": "Platform",
+      "email": "sso-ops-platform@demo.justrunit.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__SSO_OPERATOR_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/automation-operators"
+      ]
+    },
+    {
+      "username": "sso-viewer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Vic",
+      "lastName": "Viewer",
+      "email": "sso-viewer@demo.justrunit.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "__SSO_VIEWER_PASSWORD__",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/automation-viewers"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::section})}">
+<section>
+  <div class="topbar">
+    <div>
+      <h2>Jobs</h2>
+      <p class="subtitle">Atomic units of work — including Git release binaries for scheduled runs.</p>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" th:action="@{/jobs}">
+    <div class="filter-field grow">
+      <label>Search</label>
+      <input type="search" name="q" th:value="${q}" placeholder="Name, description, payload…"/>
+    </div>
+    <div class="filter-field">
+      <label>Type</label>
+      <select name="type">
+        <option value="">All types</option>
+        <option th:each="t : ${jobTypes}" th:value="${t}" th:text="${t}"
+                th:selected="${typeFilter == t.name()}"></option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Enabled</label>
+      <select name="enabled">
+        <option value="">Any</option>
+        <option value="true" th:selected="${enabledFilter == 'true'}">Yes</option>
+        <option value="false" th:selected="${enabledFilter == 'false'}">No</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label>Page size</label>
+      <select name="size">
+        <option value="10" th:selected="${pageSize == 10}">10</option>
+        <option value="20" th:selected="${pageSize == 20}">20</option>
+        <option value="50" th:selected="${pageSize == 50}">50</option>
+        <option value="100" th:selected="${pageSize == 100}">100</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn sm" type="submit">Filter</button>
+      <a class="btn sm secondary" th:href="@{/jobs}">Clear</a>
+    </div>
+  </form>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><h3>Job catalog</h3></div>
+      <div class="panel-body">
+        <table>
+          <thead>
+          <tr><th>ID</th><th>Name</th><th>Workspace</th><th>Type</th><th>Enabled</th><th>Retries</th><th></th></tr>
+          </thead>
+          <tbody>
+          <tr th:each="j : ${jobs}">
+            <td class="mono" style="border:none;background:transparent;padding:0.4rem 0.5rem;font-size:0.85rem"
+                th:text="${j.id}">1</td>
+            <td>
+              <strong th:text="${j.name}">name</strong>
+              <div style="color:var(--muted);font-size:0.8rem;" th:text="${j.description}">desc</div>
+              <div th:if="${j.jobType.name() == 'GIT_RELEASE'}" class="mono"
+                   style="margin-top:0.35rem;font-size:0.72rem;max-width:360px;white-space:pre-wrap"
+                   th:text="${j.payload}">payload</div>
+            </td>
+            <td class="mono" style="font-size:0.8rem"
+                th:text="${j.workspace != null ? j.workspace.name : '—'}">Platform</td>
+            <td><span class="tag info" th:text="${j.jobType}">NOOP</span></td>
+            <td th:text="${j.enabled} ? 'Yes' : 'No'">Yes</td>
+            <td th:text="${j.maxRetries}">0</td>
+            <td style="white-space:nowrap">
+              <a class="btn sm secondary" th:href="@{/jobs/{id}/edit(id=${j.id})}"
+                 th:text="${canChange ? 'Edit' : 'View'}">View</a>
+              <a th:if="${canChange}" class="btn sm secondary" th:href="@{/schedules(jobId=${j.id})}">Schedule</a>
+              <form th:if="${canChange}" th:action="@{/jobs/{id}/run(id=${j.id})}" method="post" style="display:inline">
+                <button class="btn sm" type="submit">Run</button>
+              </form>
+              <form th:if="${isWorkspaceAdmin}" th:action="@{/jobs/{id}/delete(id=${j.id})}" method="post" style="display:inline"
+                    th:attr="onsubmit=|return confirm('Deleting this job will delete its history. Proceed or cancel?')|">
+                <button class="btn sm danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(jobs)}">
+            <td colspan="7" class="empty">No jobs match your filters.</td>
+          </tr>
+          </tbody>
+        </table>
+        <div th:replace="~{fragments/pager :: pager}"></div>
+      </div>
+    </div>
+
+    <div class="panel" th:if="${canChange}">
+      <div class="panel-header"><h3>Create job</h3></div>
+      <div class="panel-body">
+        <form th:action="@{/jobs}" method="post" class="form-grid" id="job-create-form">
+          <div class="full">
+            <label>Name</label>
+            <input name="name" required maxlength="128" placeholder="nightly-batch-bin"/>
+          </div>
+          <div class="full">
+            <label>Description</label>
+            <input name="description" maxlength="512"/>
+          </div>
+          <div>
+            <label>Type</label>
+            <select name="jobType" id="jobType" onchange="toggleGitFields()">
+              <option th:each="t : ${jobTypes}" th:value="${t}" th:text="${t}"></option>
+            </select>
+          </div>
+          <div>
+            <label>Max retries</label>
+            <input type="number" name="maxRetries" value="0" min="0" max="10"/>
+          </div>
+
+          <div class="full" id="plain-payload">
+            <label>Payload</label>
+            <textarea name="payload" rows="3"
+                      placeholder="COMMAND: shell command (e.g. echo hello) · HTTP: https://… · NOOP: any text"></textarea>
+            <p class="empty" style="margin-top:0.4rem">
+              <strong>COMMAND</strong> runs for real via <span class="mono" style="padding:0.1rem 0.3rem">/bin/sh -c</span>
+              (or cmd.exe on Windows) on the executor host — use carefully.
+              <strong>HTTP</strong> must be an absolute URL (GET).
+              <strong>NOOP</strong> only logs the payload.
+            </p>
+          </div>
+
+          <div class="full" id="git-fields" style="display:none">
+            <label>Git release source</label>
+            <div class="form-grid" style="margin-top:0.5rem">
+              <div>
+                <label>Provider</label>
+                <select name="gitProvider">
+                  <option value="GITHUB" selected>GitHub</option>
+                  <option value="GITLAB">GitLab.com</option>
+                </select>
+              </div>
+              <div>
+                <label>Owner / org</label>
+                <input name="gitOwner" placeholder="my-org"/>
+              </div>
+              <div>
+                <label>Repository</label>
+                <input name="gitRepo" placeholder="my-batch-tool"/>
+              </div>
+              <div>
+                <label>Release tag</label>
+                <input name="gitTag" placeholder="v1.2.3"/>
+              </div>
+              <div>
+                <label style="display:flex;align-items:center;gap:0.4rem;color:var(--text)">
+                  <input type="checkbox" name="gitLatest" value="true"/> Use latest release
+                </label>
+              </div>
+              <div>
+                <label>Asset file name</label>
+                <input name="gitAssetName" placeholder="my-tool-linux-amd64"/>
+              </div>
+              <div>
+                <label>Or asset name regex</label>
+                <input name="gitAssetPattern" placeholder=".*linux-amd64.*"/>
+              </div>
+              <div>
+                <label>Token env var (private repos)</label>
+                <input name="gitTokenEnv" value="GITHUB_TOKEN"/>
+              </div>
+              <div>
+                <label>Optional SHA-256</label>
+                <input name="gitSha256" placeholder="abc123..."/>
+              </div>
+              <div class="full">
+                <label>Args (space-separated)</label>
+                <input name="gitArgs" placeholder="--mode nightly"/>
+              </div>
+              <div class="full">
+                <label>Or direct HTTPS asset URL (skips API lookup)</label>
+                <input name="gitDirectUrl" placeholder="https://github.com/.../releases/download/v1/file.bin"/>
+              </div>
+            </div>
+            <p class="empty" style="margin-top:0.5rem">
+              On run/schedule: platform downloads the release asset into
+              <span class="mono">data/artifacts/</span>, caches it, then executes it on the server or agent.
+              Set env <span class="mono">GITHUB_TOKEN</span> (or chosen token env) for private releases.
+            </p>
+          </div>
+
+          <div class="full">
+            <label>Preferred agent (optional)</label>
+            <input name="preferredAgent" placeholder="finance-host-01"/>
+            <p class="empty" style="margin-top:0.4rem" th:if="${currentWorkspace != null and currentWorkspace.agentPool != null}">
+              <span th:text="${currentWorkspace.name}">Finance Batch</span> uses pool
+              <strong th:text="${currentWorkspace.agentPool.name}">Finance hosts</strong>.
+              Leave this blank so any online member can run the job.
+            </p>
+            <p class="empty" style="margin-top:0.4rem" th:if="${currentWorkspace == null or currentWorkspace.agentPool == null}">
+              Leave this blank to use the workspace agent pool, or any online agent when the workspace has no pool.
+              Set one agent name to pin the job to that host.
+            </p>
+          </div>
+          <div>
+            <label>Max concurrent</label>
+            <input type="number" name="maxConcurrent" value="1" min="1" max="50"/>
+          </div>
+          <div>
+            <label>Timeout seconds</label>
+            <input type="number" name="timeoutSeconds" value="300" min="10" max="86400"/>
+          </div>
+          <div class="full">
+            <button class="btn" type="submit">Create job</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+    function toggleGitFields() {
+      var t = document.getElementById('jobType').value;
+      var git = t === 'GIT_RELEASE';
+      document.getElementById('git-fields').style.display = git ? 'block' : 'none';
+      document.getElementById('plain-payload').style.display = git ? 'none' : 'block';
+    }
+    toggleGitFields();
+  </script>
+</section>
+</html>
