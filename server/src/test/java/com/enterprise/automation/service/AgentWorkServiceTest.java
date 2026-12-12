@@ -37,7 +37,7 @@ class AgentWorkServiceTest {
         job = jobService.create(job);
         JobExecution queued = executionService.enqueueJob(job.getId(), "TEST");
 
-        var claimed = agentWorkService.claimNext("claim-agent");
+        var claimed = claimUntil("claim-agent", queued.getId());
         assertThat(claimed).isPresent();
         assertThat(claimed.get().getId()).isEqualTo(queued.getId());
         assertThat(claimed.get().getStatus()).isEqualTo(ExecutionStatus.RUNNING);
@@ -63,7 +63,9 @@ class AgentWorkServiceTest {
         job = jobService.create(job);
         JobExecution queued = executionService.enqueueJob(job.getId(), "TEST");
 
-        Optional<JobExecution> claimed = agentWorkService.claimNext(name);
+        // The first claim proves a stale runningJobs count does not block an idle agent.
+        // Same-context tests can leave older queued work, which claim order takes first.
+        Optional<JobExecution> claimed = claimUntil(name, queued.getId());
         assertThat(claimed).isPresent();
         assertThat(claimed.get().getId()).isEqualTo(queued.getId());
         assertThat(agentService.getByName(name).getRunningJobs()).isEqualTo(1);
@@ -90,7 +92,7 @@ class AgentWorkServiceTest {
         job = jobService.create(job);
         JobExecution queued = executionService.enqueueJob(job.getId(), "TEST");
 
-        Optional<JobExecution> claimed = agentWorkService.claimNext(first);
+        Optional<JobExecution> claimed = claimUntil(first, queued.getId());
         assertThat(claimed).isPresent();
         assertThat(claimed.get().getId()).isEqualTo(queued.getId());
 
@@ -107,5 +109,15 @@ class AgentWorkServiceTest {
 
         agentWorkService.complete(first, queued.getId(), true, "done", null);
         assertThat(agentService.getByName(first).getRunningJobs()).isZero();
+    }
+
+    private Optional<JobExecution> claimUntil(String agentName, Long executionId) {
+        Optional<JobExecution> claimed = agentWorkService.claimNext(agentName);
+        for (int cleared = 0; claimed.isPresent() && !executionId.equals(claimed.get().getId()); cleared++) {
+            assertThat(cleared).isLessThan(30);
+            agentWorkService.complete(agentName, claimed.get().getId(), true, "cleared earlier queued work", null);
+            claimed = agentWorkService.claimNext(agentName);
+        }
+        return claimed;
     }
 }

@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -111,7 +112,7 @@ class OrphanRecoveryTest {
         assertThat(requeued.getStartedAt()).isNull();
 
         agentService.register(agentName, "host-b", 3);
-        var claimed = agentWorkService.claimNext(agentName);
+        var claimed = claimUntil(agentName, exec.getId());
         assertThat(claimed).isPresent();
         assertThat(claimed.get().getId()).isEqualTo(exec.getId());
         assertThat(claimed.get().getStatus()).isEqualTo(ExecutionStatus.RUNNING);
@@ -150,5 +151,15 @@ class OrphanRecoveryTest {
 
         assertThatThrownBy(() -> executionService.requeueOrphanedJobExecution(queued.getId()))
                 .isInstanceOf(ResponseStatusException.class);
+    }
+
+    private Optional<JobExecution> claimUntil(String agentName, Long executionId) {
+        Optional<JobExecution> claimed = agentWorkService.claimNext(agentName);
+        for (int cleared = 0; claimed.isPresent() && !executionId.equals(claimed.get().getId()); cleared++) {
+            assertThat(cleared).isLessThan(30);
+            agentWorkService.complete(agentName, claimed.get().getId(), true, "cleared earlier queued work", null);
+            claimed = agentWorkService.claimNext(agentName);
+        }
+        return claimed;
     }
 }
